@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Teacher</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:16px}
+h1{color:#1a237e;margin:8px 0;font-size:22px}
+h3{margin:0 0 10px;color:#1a237e}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+label{font-size:13px;color:#555;display:block;margin-bottom:4px}
+button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.gray{background:#757575}button.red{background:#c62828}
+button.sm{padding:5px 10px;font-size:13px;margin:6px 6px 0 0}
+.row{display:flex;justify-content:space-between;align-items:center}
+.item{border-top:1px solid #eee;padding:10px 0;font-size:14px}
+.item .t{font-weight:600}.item .d{color:#555;white-space:pre-wrap}
+a{color:#1a237e;font-weight:600;font-size:14px}
+#msg{min-height:20px;font-weight:600}.ok{color:#2e7d32}.bad{color:#c62828}
+</style></head><body>
+<div class="wrap">
+  <div class="row"><h1 id="hi">Teacher</h1><span><a id="switchLink" href="login.html" style="display:none">Switch role</a> <button class="gray sm" id="outBtn">Sign out</button></span></div>
+  <div id="msg"></div>
+  <div id="offBox" class="card" style="display:none">The Digital Diary is currently turned off for this school.</div>
+  <div id="leaveBox"></div>
+  <div id="main" style="display:none">
+    <div class="card">
+      <h3>Write diary</h3>
+      <label>Class / Section / Subject</label>
+      <select id="sel"></select>
+      <label>Date</label>
+      <input type="date" id="date">
+      <label>Classwork</label>
+      <textarea id="cw" placeholder="What was taught today"></textarea>
+      <label>Homework</label>
+      <textarea id="hw" placeholder="Homework given"></textarea>
+      <button id="saveBtn">Save</button>
+      <button class="red" id="delBtn" style="display:none">Delete</button>
+      <p id="status" style="font-size:13px;color:#777"></p>
+    </div>
+    <div class="card"><h3>Recent entries</h3><div id="recent">Loading...</div></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="leave.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var auth = firebase.auth(), db = firebase.firestore();
+var school = db.collection('schools').doc(SCHOOL_ID);
+var me, staff, A = [];
+function $(id){ return document.getElementById(id); }
+function say(t, ok){ var m=$('msg'); m.textContent=t||''; m.className = ok?'ok':'bad'; }
+function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function key(){ return $('sel').value + '_' + $('date').value; }
+$('outBtn').onclick = function(){ auth.signOut(); };
+
+auth.onAuthStateChanged(function(user){
+  if (!user) { location.href='login.html'; return; }
+  school.collection('staff').doc(user.uid).get().then(function(d){
+    var s = d.exists ? d.data() : null;
+    if (!s || s.active!==true || s.roles.indexOf('teacher')<0) { location.href='login.html'; return; }
+    me = user; staff = s;
+    $('hi').textContent = s.name;
+    if (s.roles.length > 1) $('switchLink').style.display = 'inline';
+        initLeaveApply('leaveBox', user, s, 'teacher');
+    return school.get().then(function(sd){
+      var f = (sd.data() || {}).features || {};
+      if (f.diary === false) { $('offBox').style.display='block'; return; }
+      $('main').style.display='block';
+      $('date').value = today();
+      loadAssignments();
+    });
+  }).catch(function(){ location.href='login.html'; });
+});
+
+function loadAssignments(){
+  school.collection('assignments').where('teacherUid','==',me.uid).get().then(function(snap){
+    A = []; snap.forEach(function(d){ var x=d.data(); x.id=d.id; A.push(x); });
+    A.sort(function(a,b){ return (a.className+a.sectionName+a.subjectName).localeCompare(b.className+b.sectionName+b.subjectName, undefined, {numeric:true}); });
+    var sel = $('sel'); sel.textContent='';
+    if (!A.length) { var o=document.createElement('option'); o.value=''; o.textContent='No classes assigned to you yet'; sel.appendChild(o); }
+    A.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.className+' '+x.sectionName+' - '+x.subjectName; sel.appendChild(o); });
+    loadEntry(); loadRecent();
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+
+function loadEntry(){
+  $('cw').value=''; $('hw').value=''; $('delBtn').style.display='none'; $('status').textContent='';
+  if (!$('sel').value || !$('date').value) return;
+  school.collection('diary').doc(key()).get().then(function(d){
+    if (d.exists) {
+      $('cw').value = d.data().classwork || ''; $('hw').value = d.data().homework || '';
+      $('delBtn').style.display = 'inline-block'; $('status').textContent = 'Editing a saved entry.';
+    } else { $('status').textContent = 'New entry.'; }
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+$('sel').onchange = loadEntry; $('date').onchange = loadEntry;
+
+$('saveBtn').onclick = function(){
+  var a = A.filter(function(x){ return x.id===$('sel').value; })[0];
+  var cw = $('cw').value.trim(), hw = $('hw').value.trim();
+  if (!a || !$('date').value) return say('Choose a class and a date.');
+  if (!cw && !hw) return say('Write classwork or homework first.');
+  $('saveBtn').disabled = true;
+  school.collection('diary').doc(key()).set({
+    teacherUid: me.uid, teacherName: staff.name, assignmentId: a.id,
+    classId: a.classId, className: a.className, sectionId: a.sectionId, sectionName: a.sectionName,
+    subjectId: a.subjectId, subjectName: a.subjectName,
+    date: $('date').value, classwork: cw, homework: hw,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){ say('Saved.', true); loadEntry(); loadRecent(); })
+    .catch(function(e){ say('Error: '+e.code); })
+    .then(function(){ $('saveBtn').disabled = false; });
+};
+$('delBtn').onclick = function(){
+  if (!confirm('Delete this entry?')) return;
+  school.collection('diary').doc(key()).delete().then(function(){ say('Deleted.', true); loadEntry(); loadRecent(); })
+    .catch(function(e){ say('Error: '+e.code); });
+};
+
+function loadRecent(){
+  school.collection('diary').where('teacherUid','==',me.uid).get().then(function(snap){
+    var E=[]; snap.forEach(function(d){ var x=d.data(); x.id=d.id; E.push(x); });
+    E.sort(function(a,b){ return b.date.localeCompare(a.date); });
+    var box=$('recent'); box.textContent='';
+    if (!E.length) { box.textContent='No entries yet.'; return; }
+    E.slice(0,15).forEach(function(x){
+      var div=document.createElement('div'); div.className='item';
+      var t=document.createElement('div'); t.className='t'; t.textContent=x.date+' | '+x.className+' '+x.sectionName+' | '+x.subjectName; div.appendChild(t);
+      var d=document.createElement('div'); d.className='d';
+      d.textContent=(x.classwork?'Classwork: '+x.classwork:'')+(x.classwork&&x.homework?'\n':'')+(x.homework?'Homework: '+x.homework:''); div.appendChild(d);
+      var b=document.createElement('button'); b.className='sm gray'; b.textContent='Edit';
+      b.onclick=function(){
+        if (!A.some(function(a){return a.id===x.assignmentId;})) return say('That assignment no longer exists.');
+        $('sel').value=x.assignmentId; $('date').value=x.date; loadEntry(); window.scrollTo(0,0);
+      };
+      div.appendChild(b); box.appendChild(div);
+    });
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+</script>
+</body></html>

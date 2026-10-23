@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Login</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;display:flex;justify-content:center}
+.box{width:100%;max-width:480px;padding:40px 20px}
+h1{color:#1a237e;margin:0 0 4px}
+.sub{color:#666;margin:0 0 24px}
+input,button{width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;border-radius:10px;font:inherit;font-size:16px}
+input{border:1px solid #c5cae9}
+button{background:#1a237e;color:#fff;border:0;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}
+#msg{color:#c62828;min-height:20px}
+</style></head><body>
+<div class="box">
+  <h1>EduView</h1>
+  <p class="sub" id="schoolName">Sign in to continue</p>
+  <div id="loginForm">
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Sign in</button>
+  </div>
+  <div id="rolePicker" style="display:none">
+    <p>Continue as:</p><div id="roleBtns"></div>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var auth = firebase.auth(), db = firebase.firestore();
+var school = db.collection('schools').doc(SCHOOL_ID);
+var PAGES = {superadmin:'admin.html', principal:'principal.html', vp:'vp.html', coordinator:'coordinator.html', teacher:'teacher.html'};
+var LABELS = {superadmin:'Super Admin', principal:'Principal', vp:'Vice Principal', coordinator:'Coordinator', teacher:'Teacher'};
+function $(id){ return document.getElementById(id); }
+function msg(t){ $('msg').textContent = t || ''; }
+
+school.get().then(function(d){
+  if (d.exists && d.data().name) $('schoolName').textContent = d.data().name;
+}).catch(function(){});
+
+function route(user){
+  school.collection('staff').doc(user.uid).get().then(function(d){
+    var s = d.exists ? d.data() : null;
+    if (!s || s.active !== true) {
+      msg('This account has no access. Please contact your school admin.');
+      return auth.signOut();
+    }
+    var roles = (s.roles || []).filter(function(r){ return PAGES[r]; });
+    if (!roles.length) { msg('No role assigned to this account.'); return auth.signOut(); }
+    if (roles.length === 1) { location.href = PAGES[roles[0]]; return; }
+    $('loginForm').style.display = 'none';
+    $('rolePicker').style.display = 'block';
+    roles.forEach(function(r){
+      var b = document.createElement('button');
+      b.textContent = LABELS[r];
+      b.onclick = function(){ location.href = PAGES[r]; };
+      $('roleBtns').appendChild(b);
+    });
+  }).catch(function(e){ msg('Error: ' + e.code); });
+}
+
+auth.onAuthStateChanged(function(user){ if (user) route(user); });
+
+function doLogin(){
+  msg('');
+  $('loginBtn').disabled = true;
+  auth.signInWithEmailAndPassword($('email').value.trim(), $('pass').value)
+    .catch(function(e){
+      var bad = ['auth/wrong-password','auth/user-not-found','auth/invalid-credential','auth/invalid-email'];
+      msg(bad.indexOf(e.code) > -1 ? 'Wrong email or password.' : 'Error: ' + e.code);
+    })
+    .then(function(){ $('loginBtn').disabled = false; });
+}
+$('loginBtn').onclick = doLogin;
+$('pass').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+</script>
+</body></html>

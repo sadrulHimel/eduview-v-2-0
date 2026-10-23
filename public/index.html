@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:16px}
+h1{color:#1a237e;margin:8px 0 0;font-size:24px}
+.sub{color:#666;margin:0 0 16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+select,input{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.nav{display:flex;gap:8px}.nav input{flex:1;margin:0}
+.subj{font-weight:700;color:#1a237e}
+.lbl{font-size:12px;color:#777;margin-top:8px}
+.txt{white-space:pre-wrap}
+.by{font-size:12px;color:#888;margin-top:6px}
+#foot{text-align:center;font-size:13px}
+a{color:#1a237e}
+</style></head><body>
+<div class="wrap">
+  <h1 id="title">School Diary</h1>
+  <p class="sub">Daily classwork and homework</p>
+
+  <div id="offBox" class="card" style="display:none">The diary is not available right now.</div>
+
+  <div id="main" style="display:none">
+    <div class="card">
+      <select id="cls"></select>
+      <select id="sec"></select>
+      <div class="nav">
+        <button id="prev">&lt;</button>
+        <input type="date" id="date">
+        <button id="next">&gt;</button>
+      </div>
+    </div>
+    <div id="out"></div>
+  </div>
+  <p id="foot"><a href="login.html">Staff login</a></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var school = firebase.firestore().collection('schools').doc(SCHOOL_ID);
+var C=[], S=[];
+function $(id){ return document.getElementById(id); }
+function byName(a,b){ return (a.name||'').localeCompare(b.name||'', undefined, {numeric:true}); }
+function fmt(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function recall(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+
+school.get().then(function(d){
+  var x = d.data() || {};
+  if (x.name) { $('title').textContent = x.name; document.title = x.name + ' Diary'; }
+  if ((x.features || {}).diary === false) { $('offBox').style.display='block'; return; }
+  return Promise.all([school.collection('classes').get(), school.collection('sections').get()]).then(function(r){
+    r[0].forEach(function(d){ var o=d.data(); o.id=d.id; C.push(o); });
+    r[1].forEach(function(d){ var o=d.data(); o.id=d.id; S.push(o); });
+    C.sort(byName); S.sort(byName);
+    $('main').style.display='block';
+    $('date').value = fmt(new Date());
+    fillClasses();
+  });
+}).catch(function(){ $('offBox').textContent='Could not load. Please try again.'; $('offBox').style.display='block'; });
+
+function opt(sel, arr, label){
+  sel.textContent='';
+  var o=document.createElement('option'); o.value=''; o.textContent=label; sel.appendChild(o);
+  arr.forEach(function(x){ var p=document.createElement('option'); p.value=x.id; p.textContent=x.name; sel.appendChild(p); });
+}
+function fillClasses(){
+  opt($('cls'), C, 'Select class');
+  var c = recall('ev_cls');
+  if (C.some(function(x){return x.id===c;})) $('cls').value = c;
+  fillSections();
+}
+function fillSections(){
+  opt($('sec'), S.filter(function(x){return x.classId===$('cls').value;}), 'Select section');
+  var s = recall('ev_sec');
+  if (S.some(function(x){return x.id===s && x.classId===$('cls').value;})) $('sec').value = s;
+  show();
+}
+$('cls').onchange = function(){ store('ev_cls',$('cls').value); store('ev_sec',''); fillSections(); };
+$('sec').onchange = function(){ store('ev_sec',$('sec').value); show(); };
+$('date').onchange = show;
+function shift(n){
+  var p=$('date').value.split('-'); var d=new Date(p[0],p[1]-1,+p[2]+n);
+  $('date').value = fmt(d); show();
+}
+$('prev').onclick=function(){ shift(-1); };
+$('next').onclick=function(){ shift(1); };
+
+function note(t){ var p=document.createElement('div'); p.className='card'; p.textContent=t; $('out').textContent=''; $('out').appendChild(p); }
+function show(){
+  var sec=$('sec').value, date=$('date').value;
+  if (!sec) return note('Choose a class and section.');
+  if (!date) return note('Choose a date.');
+  note('Loading...');
+  school.collection('diary').where('sectionId','==',sec).where('date','==',date).get().then(function(snap){
+    var E=[]; snap.forEach(function(d){ E.push(d.data()); });
+    if (!E.length) return note('No diary for this day.');
+    E.sort(function(a,b){ return (a.subjectName||'').localeCompare(b.subjectName||''); });
+    $('out').textContent='';
+    E.forEach(function(x){
+      var c=document.createElement('div'); c.className='card';
+      var s=document.createElement('div'); s.className='subj'; s.textContent=x.subjectName; c.appendChild(s);
+      if (x.classwork){ var l=document.createElement('div'); l.className='lbl'; l.textContent='Classwork'; c.appendChild(l);
+        var t=document.createElement('div'); t.className='txt'; t.textContent=x.classwork; c.appendChild(t); }
+      if (x.homework){ var l2=document.createElement('div'); l2.className='lbl'; l2.textContent='Homework'; c.appendChild(l2);
+        var t2=document.createElement('div'); t2.className='txt'; t2.textContent=x.homework; c.appendChild(t2); }
+      var b=document.createElement('div'); b.className='by'; b.textContent='By '+(x.teacherName||''); c.appendChild(b);
+      $('out').appendChild(c);
+    });
+  }).catch(function(){ note('Could not load the diary. Please try again.'); });
+}
+</script>
+</body></html>

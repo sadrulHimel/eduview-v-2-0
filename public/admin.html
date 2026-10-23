@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Super Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:16px}
+h1{color:#1a237e;margin:8px 0}
+h3{margin:0 0 10px;color:#1a237e}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+input[type=text],input[type=email],input[type=password]{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px}
+button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.sm{padding:6px 10px;font-size:13px;margin:4px 4px 0 0}
+button.gray{background:#757575}
+button.red{background:#c62828}
+label.chk{display:inline-block;margin:0 14px 8px 0}
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.staff{border-top:1px solid #eee;padding:10px 0}
+.off{opacity:.5}
+.tag{font-size:12px;background:#e8eaf6;color:#1a237e;border-radius:6px;padding:2px 6px;margin-right:4px}
+#msg{min-height:20px;font-weight:600}
+.ok{color:#2e7d32}.bad{color:#c62828}
+</style></head><body>
+<div class="wrap">
+  <div class="row"><h1>Super Admin</h1><button class="gray sm" id="outBtn">Sign out</button></div>
+  <div id="msg"></div>
+  <div class="card"><a href="setup.html" style="color:#1a237e;font-weight:600">Classes, Subjects &amp; Teacher Assignments →</a></div>
+  <div class="card">
+    <h3>School</h3>
+    <input type="text" id="schoolName" placeholder="School name">
+    <button id="saveName">Save name</button>
+  </div>
+
+  <div class="card">
+    <h3>Modules</h3>
+    <div class="row"><span>Digital Diary</span><input type="checkbox" id="fDiary"></div>
+    <div class="row"><span>Leave Management</span><input type="checkbox" id="fLeave"></div>
+  </div>
+
+  <div class="card">
+    <h3>Add staff account</h3>
+    <input type="text" id="nName" placeholder="Full name">
+    <input type="email" id="nEmail" placeholder="Email">
+    <input type="password" id="nPass" placeholder="Temporary password (min 6)">
+    <div id="roleBoxes"></div>
+    <button id="addBtn">Create account</button>
+  </div>
+
+  <div class="card">
+    <h3>Staff</h3>
+    <div id="list">Loading...</div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var auth = firebase.auth(), db = firebase.firestore();
+var school = db.collection('schools').doc(SCHOOL_ID);
+var sec = firebase.initializeApp(FIREBASE_CONFIG, 'sec');
+var ROLES = {principal:'Principal', vp:'Vice Principal', coordinator:'Coordinator', teacher:'Teacher'};
+var me = null;
+function $(id){ return document.getElementById(id); }
+function say(t, ok){ var m=$('msg'); m.textContent=t||''; m.className = ok?'ok':'bad'; }
+
+// role checkboxes
+Object.keys(ROLES).forEach(function(r){
+  var l = document.createElement('label'); l.className='chk';
+  l.innerHTML = '<input type="checkbox" value="'+r+'"> '+ROLES[r];
+  $('roleBoxes').appendChild(l);
+});
+function pickedRoles(){
+  return Array.prototype.map.call($('roleBoxes').querySelectorAll('input:checked'), function(c){return c.value;});
+}
+function rolesOk(roles){
+  if (!roles.length) { say('Choose at least one role.'); return false; }
+  if (roles.indexOf('principal')>-1 && roles.indexOf('teacher')>-1) {
+    say('A Principal cannot also be a Teacher. Create a separate teacher login instead.'); return false;
+  }
+  return true;
+}
+
+auth.onAuthStateChanged(function(user){
+  if (!user) { location.href='login.html'; return; }
+  school.collection('staff').doc(user.uid).get().then(function(d){
+    var s = d.exists ? d.data() : null;
+    if (!s || s.active!==true || s.roles.indexOf('superadmin')<0) { location.href='login.html'; return; }
+    me = user; loadSchool(); loadStaff();
+  }).catch(function(){ location.href='login.html'; });
+});
+$('outBtn').onclick = function(){ auth.signOut(); };
+
+function loadSchool(){
+  school.get().then(function(d){
+    var x = d.data() || {}, f = x.features || {};
+    $('schoolName').value = x.name || '';
+    $('fDiary').checked = f.diary !== false;
+    $('fLeave').checked = f.leave !== false;
+  });
+}
+$('saveName').onclick = function(){
+  var n = $('schoolName').value.trim();
+  if (!n) return say('Enter a school name.');
+  school.update({name:n}).then(function(){ say('School name saved.', true); }).catch(function(e){ say('Error: '+e.code); });
+};
+function toggle(id, key){
+  $(id).onchange = function(){
+    var box = $(id), val = box.checked, o = {}; o['features.'+key] = val;
+    school.update(o).then(function(){ say((key==='diary'?'Diary':'Leave')+' module '+(val?'ON':'OFF')+'.', true); })
+      .catch(function(e){ box.checked = !val; say('Error: '+e.code); });
+  };
+}
+toggle('fDiary','diary'); toggle('fLeave','leave');
+
+$('addBtn').onclick = function(){
+  var name=$('nName').value.trim(), email=$('nEmail').value.trim().toLowerCase(), pass=$('nPass').value, roles=pickedRoles();
+  if (!name || !email) return say('Enter name and email.');
+  if (pass.length<6) return say('Password must be at least 6 characters.');
+  if (!rolesOk(roles)) return;
+  $('addBtn').disabled = true; say('Creating...', true);
+  sec.auth().createUserWithEmailAndPassword(email, pass).then(function(c){
+    var uid = c.user.uid;
+    return sec.auth().signOut().then(function(){
+      return school.collection('staff').doc(uid).set({
+        name:name, email:email, roles:roles, active:true,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  }).then(function(){
+    say('Account created for '+name+'.', true);
+    ['nName','nEmail','nPass'].forEach(function(i){ $(i).value=''; });
+    $('roleBoxes').querySelectorAll('input').forEach(function(c){ c.checked=false; });
+    loadStaff();
+  }).catch(function(e){
+    say(e.code==='auth/email-already-in-use' ? 'This email already has a login. Tell me if it has no staff record.' : 'Error: '+(e.code||e.message));
+  }).then(function(){ $('addBtn').disabled=false; });
+};
+
+function loadStaff(){
+  school.collection('staff').get().then(function(snap){
+    var arr=[]; snap.forEach(function(d){ var x=d.data(); x.uid=d.id; arr.push(x); });
+    arr.sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); });
+    $('list').textContent='';
+    arr.forEach(function(s){
+      var div=document.createElement('div'); div.className='staff'+(s.active?'':' off');
+      var t=document.createElement('div'); t.style.fontWeight='600'; t.textContent=s.name; div.appendChild(t);
+      var e=document.createElement('div'); e.style.fontSize='13px'; e.style.color='#666'; e.textContent=s.email; div.appendChild(e);
+      var rr=document.createElement('div'); rr.style.margin='6px 0';
+      (s.roles||[]).forEach(function(r){ var g=document.createElement('span'); g.className='tag'; g.textContent=r; rr.appendChild(g); });
+      div.appendChild(rr);
+      var isMe = s.uid===me.uid;
+      if (!isMe) {
+        div.appendChild(btn(s.active?'Deactivate':'Activate', s.active?'red':'', function(){ setActive(s, !s.active); }));
+        div.appendChild(btn('Edit roles','gray', function(){ editRoles(s); }));
+      }
+      div.appendChild(btn('Reset password','gray', function(){
+        auth.sendPasswordResetEmail(s.email).then(function(){ say('Reset email sent to '+s.email, true); }).catch(function(x){ say('Error: '+x.code); });
+      }));
+      $('list').appendChild(div);
+    });
+  }).catch(function(e){ $('list').textContent='Error: '+e.code; });
+}
+function btn(text, cls, fn){ var b=document.createElement('button'); b.className='sm '+cls; b.textContent=text; b.onclick=fn; return b; }
+function setActive(s, val){
+  school.collection('staff').doc(s.uid).update({active:val}).then(function(){ say(s.name+(val?' activated.':' deactivated.'), true); loadStaff(); })
+    .catch(function(e){ say('Error: '+e.code); });
+}
+function editRoles(s){
+  var input = prompt('Roles for '+s.name+' (comma separated)\nChoose from: principal, vp, coordinator, teacher', (s.roles||[]).join(', '));
+  if (input===null) return;
+  var roles = input.split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean);
+  var bad = roles.filter(function(r){ return !ROLES[r]; });
+  if (bad.length) return say('Unknown role: '+bad.join(', '));
+  if (!rolesOk(roles)) return;
+  school.collection('staff').doc(s.uid).update({roles:roles}).then(function(){ say('Roles updated.', true); loadStaff(); })
+    .catch(function(e){ say('Error: '+e.code); });
+}
+</script>
+</body></html>

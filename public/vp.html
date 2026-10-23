@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Vice Principal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div class="wrap">
+  <div class="row"><h1 id="hi">Loading...</h1><span><a id="switchLink" href="login.html" style="display:none">Switch role</a> <button class="gray sm" id="outBtn">Sign out</button></span></div>
+  <div id="approvalBox"></div>
+  <div id="leaveBox"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="leave.js"></script>
+<script src="approvals.js"></script>
+<script>var ROLE = 'vp';</script>
+<script src="shell.js"></script>
+</body></html>

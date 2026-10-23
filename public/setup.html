@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:16px}
+h1{color:#1a237e;margin:8px 0}
+h3{margin:0 0 10px;color:#1a237e}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+input,select{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.x{background:#c62828;padding:4px 10px;font-size:13px}
+.item{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;padding:8px 0;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:center}
+a{color:#1a237e;font-weight:600}
+#msg{min-height:20px;font-weight:600}.ok{color:#2e7d32}.bad{color:#c62828}
+.hint{color:#777;font-size:13px}
+</style></head><body>
+<div class="wrap">
+  <div class="row"><h1>Setup</h1><a href="login.html">Back</a></div>
+  <div id="msg"></div>
+
+  <div class="card"><h3>Classes</h3>
+    <input id="cName" placeholder="e.g. Nine">
+    <button id="cAdd">Add class</button><div id="cList"></div></div>
+
+  <div class="card"><h3>Sections</h3>
+    <select id="sClass"></select>
+    <input id="sName" placeholder="e.g. A">
+    <button id="sAdd">Add section</button><div id="sList"></div></div>
+
+  <div class="card"><h3>Subjects</h3>
+    <input id="uName" placeholder="e.g. Physics">
+    <button id="uAdd">Add subject</button><div id="uList"></div></div>
+
+  <div class="card"><h3>Assign teacher</h3>
+    <select id="aTeacher"></select>
+    <select id="aClass"></select>
+    <select id="aSection"></select>
+    <select id="aSubject"></select>
+    <button id="aAdd">Assign</button>
+    <p class="hint">One teacher per subject in each section.</p>
+    <div id="aList"></div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var auth = firebase.auth(), db = firebase.firestore();
+var school = db.collection('schools').doc(SCHOOL_ID);
+var C=[], S=[], U=[], A=[], T=[];
+function $(id){ return document.getElementById(id); }
+function say(t, ok){ var m=$('msg'); m.textContent=t||''; m.className = ok?'ok':'bad'; }
+function byName(a,b){ return (a.name||'').localeCompare(b.name||'', undefined, {numeric:true}); }
+function find(arr,id){ return arr.filter(function(x){return x.id===id;})[0]; }
+
+auth.onAuthStateChanged(function(user){
+  if (!user) { location.href='login.html'; return; }
+  school.collection('staff').doc(user.uid).get().then(function(d){
+    var s = d.exists ? d.data() : null, ok = false;
+    if (s && s.active===true) ['superadmin','vp','coordinator'].forEach(function(r){ if (s.roles.indexOf(r)>-1) ok=true; });
+    if (!ok) { location.href='login.html'; return; }
+    load();
+  }).catch(function(){ location.href='login.html'; });
+});
+
+function get(col){
+  return school.collection(col).get().then(function(snap){
+    var a=[]; snap.forEach(function(d){ var x=d.data(); x.id=d.id; a.push(x); }); return a;
+  });
+}
+function load(){
+  Promise.all([get('classes'),get('sections'),get('subjects'),get('assignments'),get('staff')]).then(function(r){
+    C=r[0].sort(byName); S=r[1].sort(byName); U=r[2].sort(byName); A=r[3];
+    T=r[4].filter(function(x){ return x.active && (x.roles||[]).indexOf('teacher')>-1; }).sort(byName);
+    render();
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+
+function fill(sel, arr, label, textFn){
+  sel.textContent='';
+  var o=document.createElement('option'); o.value=''; o.textContent=label; sel.appendChild(o);
+  arr.forEach(function(x){ var p=document.createElement('option'); p.value=x.id; p.textContent=textFn(x); sel.appendChild(p); });
+}
+function list(el, arr, textFn, delFn){
+  el.textContent='';
+  arr.forEach(function(x){
+    var d=document.createElement('div'); d.className='item';
+    var t=document.createElement('span'); t.textContent=textFn(x); d.appendChild(t);
+    var b=document.createElement('button'); b.className='x'; b.textContent='Delete';
+    b.onclick=function(){ delFn(x); }; d.appendChild(b); el.appendChild(d);
+  });
+}
+function render(){
+  var pc=$('sClass').value, ac=$('aClass').value;
+  fill($('sClass'), C, 'Select class', function(x){return x.name;}); $('sClass').value=pc;
+  fill($('aTeacher'), T, 'Select teacher', function(x){return x.name;});
+  fill($('aClass'), C, 'Select class', function(x){return x.name;}); $('aClass').value=ac;
+  fill($('aSubject'), U, 'Select subject', function(x){return x.name;});
+  fillSections();
+  list($('cList'), C, function(x){return x.name;}, delClass);
+  list($('sList'), S, function(x){ var c=find(C,x.classId); return (c?c.name:'?')+' - '+x.name; }, delSection);
+  list($('uList'), U, function(x){return x.name;}, delSubject);
+  list($('aList'), A.slice().sort(function(a,b){ return (a.className+a.sectionName).localeCompare(b.className+b.sectionName,undefined,{numeric:true}); }),
+    function(x){ return x.className+' '+x.sectionName+' | '+x.subjectName+' | '+x.teacherName; }, delAssign);
+}
+function fillSections(){
+  var c=$('aClass').value;
+  fill($('aSection'), S.filter(function(x){return x.classId===c;}), 'Select section', function(x){return x.name;});
+}
+$('aClass').onchange = fillSections;
+
+function add(col, data, inputs){
+  return school.collection(col).add(data).then(function(){
+    inputs.forEach(function(i){ $(i).value=''; }); say('Added.', true); load();
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+$('cAdd').onclick=function(){
+  var n=$('cName').value.trim(); if(!n) return say('Enter a class name.');
+  if (C.some(function(x){return x.name.toLowerCase()===n.toLowerCase();})) return say('That class already exists.');
+  add('classes',{name:n},['cName']);
+};
+$('sAdd').onclick=function(){
+  var c=$('sClass').value, n=$('sName').value.trim();
+  if(!c||!n) return say('Choose a class and enter a section name.');
+  if (S.some(function(x){return x.classId===c && x.name.toLowerCase()===n.toLowerCase();})) return say('That section already exists.');
+  add('sections',{classId:c,name:n},['sName']);
+};
+$('uAdd').onclick=function(){
+  var n=$('uName').value.trim(); if(!n) return say('Enter a subject name.');
+  if (U.some(function(x){return x.name.toLowerCase()===n.toLowerCase();})) return say('That subject already exists.');
+  add('subjects',{name:n},['uName']);
+};
+$('aAdd').onclick=function(){
+  var t=find(T,$('aTeacher').value), c=find(C,$('aClass').value), s=find(S,$('aSection').value), u=find(U,$('aSubject').value);
+  if(!t||!c||!s||!u) return say('Choose teacher, class, section and subject.');
+  var dup=A.filter(function(x){return x.sectionId===s.id && x.subjectId===u.id;})[0];
+  if (dup) return say('Already assigned to '+dup.teacherName+'. Delete that first to change it.');
+  add('assignments',{teacherUid:t.id,teacherName:t.name,classId:c.id,className:c.name,sectionId:s.id,sectionName:s.name,subjectId:u.id,subjectName:u.name},[]);
+};
+
+function del(col,id){
+  school.collection(col).doc(id).delete().then(function(){ say('Deleted.', true); load(); }).catch(function(e){ say('Error: '+e.code); });
+}
+function delClass(x){
+  if (S.some(function(s){return s.classId===x.id;})) return say('Delete this class\'s sections first.');
+  if (confirm('Delete class '+x.name+'?')) del('classes',x.id);
+}
+function delSection(x){
+  if (A.some(function(a){return a.sectionId===x.id;})) return say('Delete the assignments for this section first.');
+  if (confirm('Delete this section?')) del('sections',x.id);
+}
+function delSubject(x){
+  if (A.some(function(a){return a.subjectId===x.id;})) return say('Delete the assignments using this subject first.');
+  if (confirm('Delete subject '+x.name+'?')) del('subjects',x.id);
+}
+function delAssign(x){ if (confirm('Remove this assignment?')) del('assignments',x.id); }
+</script>
+</body></html>

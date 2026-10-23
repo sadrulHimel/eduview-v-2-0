@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /schools/{sid} {
+
+      function me() {
+        return get(/databases/$(db)/documents/schools/$(sid)/staff/$(request.auth.uid)).data;
+      }
+      function isStaff() {
+        return request.auth != null
+          && exists(/databases/$(db)/documents/schools/$(sid)/staff/$(request.auth.uid))
+          && me().active == true;
+      }
+      function hasRole(r) { return isStaff() && (r in me().roles); }
+      function isManager() {
+        return hasRole('superadmin') || hasRole('vp') || hasRole('coordinator');
+      }
+      function diaryOn() {
+        return get(/databases/$(db)/documents/schools/$(sid)).data
+                 .get('features', {}).get('diary', true) == true;
+      }
+      function leaveOn() {
+        return get(/databases/$(db)/documents/schools/$(sid)).data
+                 .get('features', {}).get('leave', true) == true;
+      }
+
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+
+      match /staff/{uid} {
+        allow read: if request.auth != null
+          && (request.auth.uid == uid || isManager() || hasRole('principal'));
+        allow create: if hasRole('superadmin')
+          || (isManager() && request.resource.data.roles == ['teacher']);
+        allow update: if hasRole('superadmin')
+          || (isManager() && resource.data.roles == ['teacher']
+              && request.resource.data.roles == ['teacher']);
+        allow delete: if hasRole('superadmin');
+      }
+
+      match /classes/{id}     { allow read: if diaryOn(); allow write: if isManager(); }
+      match /sections/{id}    { allow read: if diaryOn(); allow write: if isManager(); }
+      match /subjects/{id}    { allow read: if diaryOn(); allow write: if isManager(); }
+      match /assignments/{id} { allow read: if isStaff() && diaryOn(); allow write: if isManager(); }
+
+      match /diary/{id} {
+        allow read: if diaryOn();
+        allow create: if diaryOn() && hasRole('teacher')
+          && request.resource.data.teacherUid == request.auth.uid;
+        allow update: if diaryOn() && hasRole('teacher')
+          && resource.data.teacherUid == request.auth.uid
+          && request.resource.data.teacherUid == request.auth.uid;
+        allow delete: if diaryOn() && hasRole('teacher')
+          && resource.data.teacherUid == request.auth.uid;
+      }
+
+      match /leaves/{lid} {
+
+        function routeFor(r) {
+          return r == 'teacher' ? ['coordinator','vp','principal']
+               : r == 'coordinator' ? ['vp','principal']
+               : r == 'vp' ? ['principal'] : [];
+        }
+        function rvAfter() {
+          return getAfter(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)/reviews/$(resource.data.currentRole)).data;
+        }
+
+        allow read: if leaveOn() && isStaff() && (
+             resource.data.applicantUid == request.auth.uid
+          || hasRole('superadmin')
+          || (hasRole('coordinator') && 'coordinator' in resource.data.route)
+          || (hasRole('vp') && 'vp' in resource.data.route)
+          || (hasRole('principal') && 'principal' in resource.data.route));
+
+        allow create: if leaveOn() && isStaff()
+          && request.resource.data.keys().hasOnly(['applicantUid','applicantName','actingRole','route','stage','currentRole','status','type','reason','startDate','endDate','startTime','endTime','createdAt','updatedAt'])
+          && request.resource.data.applicantUid == request.auth.uid
+          && request.resource.data.actingRole in me().roles
+          && request.resource.data.route == routeFor(request.resource.data.actingRole)
+          && request.resource.data.route.size() > 0
+          && request.resource.data.stage == 0
+          && request.resource.data.currentRole == request.resource.data.route[0]
+          && request.resource.data.status == 'pending'
+          && request.resource.data.type in ['casual','medical','short','early']
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if leaveOn() && isStaff()
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage','currentRole','status','updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && (
+            ( resource.data.applicantUid == request.auth.uid
+              && request.resource.data.status == 'cancelled'
+              && request.resource.data.currentRole == ''
+              && request.resource.data.stage == resource.data.stage )
+            ||
+            ( resource.data.applicantUid != request.auth.uid
+              && hasRole(resource.data.currentRole)
+              && existsAfter(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)/reviews/$(resource.data.currentRole))
+              && (
+                ( request.resource.data.status == 'rejected'
+                  && request.resource.data.currentRole == ''
+                  && request.resource.data.stage == resource.data.stage
+                  && rvAfter().decision == 'rejected' )
+                ||
+                ( resource.data.stage + 1 < resource.data.route.size()
+                  && request.resource.data.status == 'pending'
+                  && request.resource.data.stage == resource.data.stage + 1
+                  && request.resource.data.currentRole == resource.data.route[resource.data.stage + 1]
+                  && rvAfter().decision == 'approved' )
+                ||
+                ( resource.data.stage + 1 == resource.data.route.size()
+                  && request.resource.data.status == 'approved'
+                  && request.resource.data.currentRole == ''
+                  && request.resource.data.stage == resource.data.stage + 1
+                  && rvAfter().decision == 'approved' )
+              )
+            )
+          );
+
+        allow delete: if false;
+
+        match /reviews/{rid} {
+          function parent() {
+            return get(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)).data;
+          }
+          allow read: if leaveOn() && isStaff() && (
+               parent().applicantUid == request.auth.uid
+            || hasRole('superadmin')
+            || (hasRole('coordinator') && 'coordinator' in parent().route)
+            || (hasRole('vp') && 'vp' in parent().route)
+            || (hasRole('principal') && 'principal' in parent().route));
+          allow create: if leaveOn() && isStaff()
+            && parent().status == 'pending'
+            && parent().applicantUid != request.auth.uid
+            && rid == parent().currentRole
+            && hasRole(rid)
+            && request.resource.data.keys().hasOnly(['reviewerUid','reviewerName','role','decision','comment','stage','at'])
+            && request.resource.data.reviewerUid == request.auth.uid
+            && request.resource.data.role == rid
+            && request.resource.data.stage == parent().stage
+            && request.resource.data.decision in ['approved','rejected']
+            && request.resource.data.at == request.time;
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}
