@@ -95,7 +95,7 @@ function buildResultsCombos(ctx){
       '<div class="field"><label>Section</label><select id="asS" style="' + ST + '"><option value="">Select section</option>' +
       sk.map(function(k){ return '<option' + (k === S.section ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>';
     var list = S.section ? students.filter(function(s){ return s.batch === S.batch && s.sectionName === S.section; })
-      .sort(function(a, b){ return a.roll.localeCompare(b.roll); }) : [];
+      .sort(function(a, b){ return a.roll.localeCompare(b.roll, undefined, {numeric: true}); }) : [];
     if (!S.section) h += '<div class="hint-text">Choose a section.</div>';
     else {
       h += '<div style="display:flex;gap:8px;margin-bottom:8px"><select id="asC" style="' + ST + ';flex:1"><option value="">No combination (all subjects)</option>' +

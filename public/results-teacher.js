@@ -174,7 +174,7 @@ function buildResultsTeacher(ctx){
     if (!cur){ cur = cols[0]; S.col = cur.k; }
      curList = students.filter(function(s){
       return s.sectionName === S.section && (!e.batch || s.batch === e.batch) && takes(s.roll);
-    }).sort(function(a, b){ return a.roll.localeCompare(b.roll); });
+    }).sort(function(a, b){ return a.roll.localeCompare(b.roll, undefined, {numeric: true}); });
     var tabs = '<div class="rtabs">' + cols.map(function(c){
       return '<button data-col="' + c.k + '" class="' + (c.k === S.col ? 'on' : '') + '">' + esc(c.label) + '</button>';
     }).join('') + '</div>';
@@ -338,7 +338,7 @@ function buildResultsTeacher(ctx){
           .concat(cols.map(function(c){ return sc[c.key]; })).concat([sc.att]));
       });
       if (!rows.length){ EV.toast('No marks entered yet', 'error'); return; }
-      rows.sort(function(a, b){ return a[3].localeCompare(b[3]) || a[0].localeCompare(b[0]); });
+      rows.sort(function(a, b){ return a[3].localeCompare(b[3]) || a[0].localeCompare(b[0], undefined, {numeric: true}); });
       var head = ['Roll', 'Name', 'Section', 'Subject'].concat(cols.map(function(c){ return c.label; })).concat(['Attendance']);
       var csv = '\uFEFF' + [head].concat(rows).map(function(r){ return r.map(cell).join(','); }).join('\r\n');
       var a = document.createElement('a');

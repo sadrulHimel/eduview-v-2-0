@@ -89,7 +89,7 @@ function calcAll(exam, students, marks, scale){
   }
   rank('sectionName', 'rankSection');
   rank('groupName', 'rankGroup');
-  out.sort(function(a, b){ return a.st.roll.localeCompare(b.st.roll); });
+  out.sort(function(a, b){ return a.st.roll.localeCompare(b.st.roll, undefined, {numeric: true}); });
   return out;
 }
 
@@ -286,7 +286,7 @@ function calcAll3(exam, students, data, scale, prevOf, rules, combo){
   }
   rank('sectionName', 'rankSection');
   rank('groupName', 'rankGroup');
-  out.sort(function(a, b){ return a.st.roll.localeCompare(b.st.roll); });
+  out.sort(function(a, b){ return a.st.roll.localeCompare(b.st.roll, undefined, {numeric: true}); });
   return out;
 }
 
@@ -924,7 +924,7 @@ function buildResultsReport(ctx){
     if (so === 'gpa_d') out.sort(function(a, b){ return (b.gpa - a.gpa) || (b.totalFrac - a.totalFrac); });
     else if (so === 'gpa_a') out.sort(function(a, b){ return (a.gpa - b.gpa) || (a.totalFrac - b.totalFrac); });
     else if (so === 'tot_d') out.sort(function(a, b){ return b.totalFrac - a.totalFrac; });
-    else if (so === 'fail_d') out.sort(function(a, b){ return fi_(b).n - fi_(a).n || a.st.roll.localeCompare(b.st.roll); });
+    else if (so === 'fail_d') out.sort(function(a, b){ return fi_(b).n - fi_(a).n || a.st.roll.localeCompare(b.st.roll, undefined, {numeric: true}); });
     return out;
   }
 

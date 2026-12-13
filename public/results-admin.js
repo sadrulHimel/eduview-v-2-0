@@ -184,7 +184,7 @@ function buildResultsAdmin(ctx){
       ctx.school.collection('students').get().then(function(s){
         var el = document.getElementById('rsCount'); if (el) el.textContent = s.size + ' saved';
         var all = []; s.forEach(function(d){ all.push(d.data()); });
-        all.sort(function(a, b){ return a.roll.localeCompare(b.roll); });
+        all.sort(function(a, b){ return a.roll.localeCompare(b.roll, undefined, {numeric: true}); });
         var secs = {}; all.forEach(function(x){ if (x.sectionName) secs[x.sectionName] = 1; });
         var sel = document.getElementById('rsSec');
         Object.keys(secs).sort().forEach(function(k){ sel.insertAdjacentHTML('beforeend', '<option>' + esc(k) + '</option>'); });
