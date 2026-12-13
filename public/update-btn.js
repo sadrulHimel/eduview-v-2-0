@@ -6,7 +6,7 @@
       var b = document.createElement('button');
       b.id = 'evUpdate'; b.type = 'button';
       b.innerHTML = '\u21BB Update<span id="evUpdDot" style="display:none;width:8px;height:8px;border-radius:50%;background:#ff5252;margin-left:6px;vertical-align:middle"></span>';
-      b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:9000;padding:7px 12px;border:none;border-radius:20px;background:#1a237e;color:#fff;font:600 12px "DM Sans",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer';
+      b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:9000;padding:7px 12px;border:none;border-radius:20px;background:#1a237e;color:#fff;font:600 12px "Plus Jakarta Sans",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer';
       b.onclick = function(){
         b.textContent = 'Updating...'; b.disabled = true;
         var jobs = [];

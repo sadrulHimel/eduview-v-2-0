@@ -8,10 +8,10 @@
       --input-bg:#f5f6fb;--shadow:0 4px 20px rgba(26,35,126,0.10);
       --radius:16px;--bottom-nav-h:64px;
     }
-    body{font-family:"DM Sans",sans-serif;background:var(--bg);min-height:100dvh;overflow-x:hidden}
+    body{font-family:"Plus Jakarta Sans",sans-serif;background:var(--bg);min-height:100dvh;overflow-x:hidden}
     #pageLoader{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.4s}
     #pageLoader.hide{opacity:0;pointer-events:none}
-    .loader-title{font-family:"DM Serif Display",serif;font-size:28px;color:#fff;margin-bottom:6px}
+    .loader-title{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:28px;color:#fff;margin-bottom:6px}
     .loader-sub{font-size:13px;color:rgba(255,255,255,0.6)}
     .loader-bar{width:120px;height:3px;background:rgba(255,255,255,0.2);border-radius:99px;margin-top:20px;overflow:hidden}
     .loader-fill{height:100%;width:0%;background:var(--gold);border-radius:99px;animation:loadBar 1.4s ease forwards}
@@ -26,7 +26,7 @@
     .superadmin-banner{background:linear-gradient(135deg,#4a148c,#7b1fa2);padding:8px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px}
     .sa-label{font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
     .sa-badge{background:rgba(255,255,255,0.2);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:600;color:#fff;letter-spacing:0.5px}
-    .switch-teacher-btn{display:none;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:10px;padding:6px 12px;font-family:"DM Sans",sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;transition:background 0.2s;align-items:center;gap:5px}
+    .switch-teacher-btn{display:none;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:10px;padding:6px 12px;font-family:"Plus Jakarta Sans",sans-serif;font-size:12px;font-weight:600;color:#fff;cursor:pointer;transition:background 0.2s;align-items:center;gap:5px}
     .switch-teacher-btn:hover{background:rgba(255,255,255,0.25)}
     .sa-only{display:none}
     .icon-btn{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,0.15);border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:#fff}
@@ -60,18 +60,18 @@
     .pill-green{background:#e8f5e9;color:#2e7d32}
     .pill-amber{background:#fff3e0;color:var(--warning)}
     .pill-blue{background:#e8eaf6;color:var(--navy)}
-    .btn-primary{background:var(--navy);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-family:"DM Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s,transform 0.1s;box-shadow:0 3px 12px rgba(26,35,126,0.25)}
+    .btn-primary{background:var(--navy);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s,transform 0.1s;box-shadow:0 3px 12px rgba(26,35,126,0.25)}
     .btn-primary:active{transform:scale(0.97)}
     .btn-primary.full{width:100%}
-    .btn-secondary{background:var(--input-bg);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:11px 20px;font-family:"DM Sans",sans-serif;font-size:14px;font-weight:500;cursor:pointer}
-    .btn-danger{background:#ffebee;color:var(--error);border:none;border-radius:12px;padding:11px 20px;font-family:"DM Sans",sans-serif;font-size:14px;cursor:pointer}
-    .btn-sm{font-size:12px;padding:6px 12px;border-radius:8px;border:none;background:var(--navy);color:#fff;cursor:pointer;font-family:"DM Sans",sans-serif;font-weight:500}
-    .btn-sm-outline{font-size:12px;padding:5px 12px;border-radius:8px;border:1.5px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-family:"DM Sans",sans-serif}
-    .btn-sm-green{font-size:12px;padding:6px 12px;border-radius:8px;border:none;background:#e8f5e9;color:#2e7d32;cursor:pointer;font-family:"DM Sans",sans-serif;font-weight:500}
+    .btn-secondary{background:var(--input-bg);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:11px 20px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;font-weight:500;cursor:pointer}
+    .btn-danger{background:#ffebee;color:var(--error);border:none;border-radius:12px;padding:11px 20px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;cursor:pointer}
+    .btn-sm{font-size:12px;padding:6px 12px;border-radius:8px;border:none;background:var(--navy);color:#fff;cursor:pointer;font-family:"Plus Jakarta Sans",sans-serif;font-weight:500}
+    .btn-sm-outline{font-size:12px;padding:5px 12px;border-radius:8px;border:1.5px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-family:"Plus Jakarta Sans",sans-serif}
+    .btn-sm-green{font-size:12px;padding:6px 12px;border-radius:8px;border:none;background:#e8f5e9;color:#2e7d32;cursor:pointer;font-family:"Plus Jakarta Sans",sans-serif;font-weight:500}
     .fab{position:fixed;bottom:calc(var(--bottom-nav-h) + 16px);right:16px;width:52px;height:52px;border-radius:50%;background:var(--navy);color:#fff;border:none;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(26,35,126,0.4);cursor:pointer;z-index:90;transition:transform 0.2s}
     .fab:active{transform:scale(0.93)}
     .bottom-nav{position:fixed;bottom:0;left:0;right:0;height:var(--bottom-nav-h);background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
-    .bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;font-family:"DM Sans",sans-serif}
+    .bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;font-family:"Plus Jakarta Sans",sans-serif}
     .bnav-item .nav-icon{font-size:20px;line-height:1}
     .bnav-item .nav-lbl{font-size:10px;font-weight:500;color:var(--muted)}
     .bnav-item.active .nav-lbl{color:var(--navy)}
@@ -87,7 +87,7 @@
     .modal-footer button{flex:1;padding:13px}
     .field{margin-bottom:14px}
     .field label{font-size:12px;font-weight:500;color:var(--text);display:block;margin-bottom:6px}
-    .field input,.field select,.field textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color 0.2s;-webkit-appearance:none}
+    .field input,.field select,.field textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color 0.2s;-webkit-appearance:none}
     .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy-light);background:#fff}
     .field textarea{resize:vertical;min-height:80px}
     .field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
@@ -126,9 +126,9 @@
     .assign-row:last-child{border-bottom:none}
     .assign-row-info{font-size:12px;color:var(--text)}
     .assign-row-sub{font-size:11px;color:var(--muted)}
-    .btn-csv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:12px;background:#e8f5e9;color:#2e7d32;border:none;font-family:"DM Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
+    .btn-csv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:12px;background:#e8f5e9;color:#2e7d32;border:none;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
     .add-assign-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:end;margin-top:10px}
-    .add-assign-row select{padding:9px 10px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;font-family:"DM Sans",sans-serif;font-size:12px;color:var(--text);outline:none;-webkit-appearance:none}
+    .add-assign-row select{padding:9px 10px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;font-family:"Plus Jakarta Sans",sans-serif;font-size:12px;color:var(--text);outline:none;-webkit-appearance:none}
     .add-assign-row button{padding:9px 12px;border-radius:10px;background:var(--navy);color:#fff;border:none;font-size:18px;cursor:pointer;height:40px;display:flex;align-items:center;justify-content:center}
     .color-row{display:flex;align-items:center;gap:10px}
     .color-row input[type=color]{width:48px;height:40px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;padding:2px;background:var(--input-bg)}
@@ -139,11 +139,11 @@
     .quick-add-strip{background:#f0f4ff;border:1.5px solid #c5cae9;border-radius:12px;padding:14px;margin-bottom:12px}
     .quick-add-title{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:10px}
     .quick-add-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .quick-add-grid input{padding:10px 12px;background:#fff;border:1.5px solid var(--border);border-radius:10px;font-family:"DM Sans",sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none;width:100%}
+    .quick-add-grid input{padding:10px 12px;background:#fff;border:1.5px solid var(--border);border-radius:10px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none;width:100%}
     .quick-add-grid input:focus{border-color:var(--navy-light)}
 
 /* ---- v2 additions ---- */
-.quick-add-strip select{width:100%;margin-top:8px;padding:10px 12px;background:#fff;border:1.5px solid var(--border);border-radius:10px;font-family:"DM Sans",sans-serif;font-size:13px;color:var(--text);outline:none}
+.quick-add-strip select{width:100%;margin-top:8px;padding:10px 12px;background:#fff;border:1.5px solid var(--border);border-radius:10px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;color:var(--text);outline:none}
 .dim{opacity:.55}
 .pill-grey{background:#eceff1;color:#546e7a}
 .hint-text{font-size:12px;color:var(--muted)}
@@ -151,7 +151,7 @@
 
 /* ---- Step 16 additions ---- */
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.qa{padding:12px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;font-family:"DM Sans",sans-serif;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.qa{padding:12px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .qa.primary{background:var(--navy);border:none;color:#fff}
 .subm{display:flex;align-items:center;gap:20px;cursor:pointer}
 .subm-n{font-size:30px;font-weight:600;line-height:1}
@@ -165,7 +165,7 @@
 .cov-bar{margin-top:8px;height:5px;background:var(--border);border-radius:99px;overflow:hidden}
 .cov-fill{height:100%;background:var(--navy);border-radius:99px}
 .rtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px}
-.rtabs button{flex:0 0 auto;padding:8px 16px;border-radius:20px;border:none;background:#e8eaf6;color:var(--navy);font-family:"DM Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.rtabs button{flex:0 0 auto;padding:8px 16px;border-radius:20px;border:none;background:#e8eaf6;color:var(--navy);font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer}
 .rtabs button.on{background:var(--navy);color:#fff}
 .mod-pill{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;margin:0 6px 0 0}
 .mod-on{background:#e8f5e9;color:#2e7d32}.mod-off{background:#ffebee;color:var(--error)}
@@ -174,9 +174,9 @@
 /* Older components (leave form, approvals, leave report) inside .legacy get the same look */
 .legacy h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px}
 .legacy label{font-size:12px;font-weight:500;color:var(--text);display:block;margin:10px 0 6px}
-.legacy input,.legacy select,.legacy textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);outline:none;margin-bottom:4px}
+.legacy input,.legacy select,.legacy textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;color:var(--text);outline:none;margin-bottom:4px}
 .legacy textarea{min-height:80px;resize:vertical}
-.legacy button{background:var(--navy);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-family:"DM Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer}
+.legacy button{background:var(--navy);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;font-weight:600;cursor:pointer}
 .legacy button.sm{font-size:12px;padding:6px 12px;border-radius:8px;margin:6px 6px 0 0;font-weight:500}
 .legacy button.gray{background:#757575}.legacy button.red{background:var(--error)}.legacy button.green{background:#2e7d32}
 .legacy .item{border-top:1px solid var(--border);padding:10px 0;font-size:13px}
@@ -185,11 +185,11 @@
 .legacy .card{margin-bottom:12px}
 
 /* ---- Step 17 additions ---- */
-.wide-btn{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;font-family:"DM Sans",sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:14px;box-shadow:var(--shadow)}
+.wide-btn{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;font-family:"Plus Jakarta Sans",sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:14px;box-shadow:var(--shadow)}
 .see-more{text-align:center;margin:2px 0 14px}
-.see-more button{background:none;border:none;color:var(--navy);font-family:"DM Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer;padding:6px 12px}
+.see-more button{background:none;border:none;color:var(--navy);font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-weight:600;cursor:pointer;padding:6px 12px}
 .lq-actions{display:flex;gap:8px;margin-top:10px}
-.lq-btn{flex:1;padding:9px;border-radius:10px;border:none;font-family:"DM Sans",sans-serif;font-weight:600;font-size:13px;cursor:pointer}
+.lq-btn{flex:1;padding:9px;border-radius:10px;border:none;font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:13px;cursor:pointer}
 .lq-ok{background:#e8f5e9;color:#2e7d32}
 .lq-no{background:#ffebee;color:var(--error)}
 
@@ -198,14 +198,14 @@
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .date-tab-bar{background:var(--navy);border-top:1px solid rgba(255,255,255,0.1);padding:0 16px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:62px;z-index:99}
 .date-tab-bar::-webkit-scrollbar{display:none}
-.date-tab{flex-shrink:0;padding:7px 14px;border-radius:20px;background:rgba(255,255,255,0.12);border:none;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.7);cursor:pointer;transition:all 0.2s;text-align:center;min-width:58px}
+.date-tab{flex-shrink:0;padding:7px 14px;border-radius:20px;background:rgba(255,255,255,0.12);border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.7);cursor:pointer;transition:all 0.2s;text-align:center;min-width:58px}
 .date-tab.active{background:#fff;color:var(--navy);font-weight:600}
 .date-tab-day{display:block;font-size:10px;opacity:0.8;margin-top:1px}
 .section-bar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px}
 .section-bar-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
 .section-btns{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .section-btns::-webkit-scrollbar{display:none}
-.section-btn{flex-shrink:0;padding:8px 16px;border-radius:12px;background:var(--input-bg);border:1.5px solid var(--border);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;transition:all 0.2s;text-align:center;line-height:1.3}
+.section-btn{flex-shrink:0;padding:8px 16px;border-radius:12px;background:var(--input-bg);border:1.5px solid var(--border);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;transition:all 0.2s;text-align:center;line-height:1.3}
 .section-btn .btn-class{font-size:10px;font-weight:400;color:var(--muted);display:block;margin-top:1px}
 .section-btn.active{background:var(--navy);border-color:var(--navy);color:#fff}
 .section-btn.active .btn-class{color:rgba(255,255,255,0.7)}
@@ -221,7 +221,7 @@
 .diary-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
 .diary-label.cw{color:var(--navy)}
 .diary-label.hw{color:#e65100}
-.diary-textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;resize:vertical;min-height:88px;transition:border-color 0.2s;line-height:1.5}
+.diary-textarea{width:100%;padding:12px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;color:var(--text);outline:none;resize:vertical;min-height:88px;transition:border-color 0.2s;line-height:1.5}
 .diary-textarea:focus{border-color:var(--navy-light);background:#fff}
 .draft-hint{font-size:11px;color:var(--success);text-align:right;margin-top:3px;min-height:16px}
 .submitted-box{background:var(--input-bg);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text);line-height:1.5;margin-bottom:8px}
@@ -229,11 +229,11 @@
 .card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .submitted-time{font-size:11px;color:var(--muted)}
 .action-btns{display:flex;gap:6px}
-.btn-sm-action{padding:6px 12px;border-radius:8px;border:none;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer}
+.btn-sm-action{padding:6px 12px;border-radius:8px;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer}
 .btn-copy{background:#e8f5e9;color:#2e7d32}
 .submit-row{display:flex;gap:8px;margin-top:12px;align-items:center;padding-bottom:4px}
 .no-class-box{background:#ffebee;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--error);margin-bottom:8px}
-.btn-noclass{background:#ffebee;color:var(--error);border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer}
+.btn-noclass{background:#ffebee;color:var(--error);border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 12px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer}
 .entry-item{background:var(--input-bg);border-radius:12px;padding:12px;margin-bottom:8px}
 .entry-content{font-size:13px;color:var(--text);line-height:1.5}
 .modal-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
@@ -248,10 +248,10 @@
 .week-bar-track{height:8px;background:var(--border);border-radius:99px;overflow:hidden}
 .week-bar-fill{height:100%;background:var(--success);border-radius:99px;transition:width 0.6s ease}
 .week-bar-count{font-size:12px;font-weight:600;color:var(--success);margin-top:5px}
-.filter-select{width:100%;padding:10px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
-.filter-date{width:100%;padding:10px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none}
+.filter-select{width:100%;padding:10px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.filter-date{width:100%;padding:10px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--text);outline:none;-webkit-appearance:none}
 .flabel{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em}
-.btn-csv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:12px;background:#e8f5e9;color:#2e7d32;border:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
+.btn-csv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:12px;background:#e8f5e9;color:#2e7d32;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
 /* notification badge */
 .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e53935;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
 
@@ -267,7 +267,7 @@
 
 /* ---- Report tabs (big, easy to notice) ---- */
 .seg{display:flex;gap:6px;background:#e3e7f6;border-radius:18px;padding:5px;margin-bottom:14px;position:sticky;top:66px;z-index:40;box-shadow:0 4px 14px rgba(26,35,126,.10)}
-.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 10px;border:none;border-radius:14px;background:transparent;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;color:var(--navy);cursor:pointer;transition:all .2s}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 10px;border:none;border-radius:14px;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:700;color:var(--navy);cursor:pointer;transition:all .2s}
 .seg button span{font-size:18px}
 .seg button.on{background:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)}
 /* ---- Compact leave summary ---- */
@@ -305,7 +305,7 @@
 .sw i{position:absolute;inset:0;border-radius:99px;background:#cfd4e6;transition:background .2s}
 .sw i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .sw input:checked + i{background:var(--navy)}.sw input:checked + i:after{transform:translateX(20px)}
-.mod-open{display:flex;align-items:center;justify-content:space-between;width:100%;margin:2px 0 4px;padding:11px 14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;font:600 13px "DM Sans",sans-serif;cursor:pointer}
+.mod-open{display:flex;align-items:center;justify-content:space-between;width:100%;margin:2px 0 4px;padding:11px 14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
 .mod-open:active{transform:scale(.98)}
 
 /* ---- modern dashboard: summary tiles, submissions ring, class coverage ---- */

@@ -6,14 +6,14 @@
 <title>School Diary</title>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap"></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 <script src="brand.js"></script>
 <script src="update-btn.js" defer></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--b1:#004d65;--b2:#06222d;--ink:#14213d;--muted:#667085;--line:#e6eaf2;--bg:#f3f6fb;--card:#fff;--gold:#ffd54f}
 @supports (color:color-mix(in srgb,red,blue)){:root{--b2:color-mix(in srgb,var(--b1) 52%,#000)}}
-body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+body{font-family:'Plus Jakarta Sans',-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);overflow-x:hidden}
 #pageLoader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;background:linear-gradient(160deg,#10243a,#0a1624);transition:opacity .25s}
 #pageLoader.hide{opacity:0;pointer-events:none}
@@ -21,7 +21,7 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 #pageLoader.show{opacity:1;pointer-events:auto}
 .ld-tile{width:76px;height:76px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(0,0,0,.28);margin-bottom:14px;overflow:hidden}
 .ld-tile img{width:78%;height:78%;object-fit:contain}
-.ld-name{font-family:'DM Serif Display',serif;font-size:22px;color:#fff}
+.ld-name{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:22px;color:#fff}
 .ld-sub{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px;letter-spacing:.04em}
 .ld-bar{width:90px;height:3px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:20px;overflow:hidden}
 .ld-fill{height:100%;width:0;background:var(--gold);border-radius:9px;animation:ld 1s ease forwards}
@@ -33,7 +33,7 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .hero::before{width:260px;height:260px;right:-90px;top:-90px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
 .hero::after{width:200px;height:200px;left:-70px;bottom:-60px;background:radial-gradient(circle,rgba(255,213,79,.22),transparent 70%)}
 .brand-row{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
-.logo-tile{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--b1);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:20px;overflow:hidden;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.logo-tile{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--b1);display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:20px;overflow:hidden;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 .logo-tile img{width:100%;height:100%;object-fit:cover}
 .school{font-weight:700;font-size:15px;line-height:1.2}
 .tag{font-size:11px;opacity:.65;margin-top:2px;letter-spacing:.03em}
@@ -41,7 +41,7 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .date-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:600}
 .date-pill i{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.35}}
-.hello h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:32px;line-height:1.1;margin:12px 0 6px}
+.hello h1{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:32px;line-height:1.1;margin:12px 0 6px}
 .hello p{font-size:13px;opacity:.78;line-height:1.5;max-width:300px}
 .wave{position:absolute;left:0;bottom:-1px;width:100%;height:34px;display:block}
 .main{padding:0 16px 8px;position:relative}
@@ -81,7 +81,7 @@ footer a{color:var(--b1);font-weight:600;text-decoration:none}
 footer img{width:16px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:4px}
 .p-head{background:linear-gradient(155deg,var(--b1),var(--b2));color:#fff;padding:16px 18px 22px}
 .p-back{background:none;border:none;color:rgba(255,255,255,.85);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px}
-.p-head h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px}
+.p-head h2{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:24px}
 .p-head p{font-size:13px;opacity:.75;margin-top:2px}
 .p-body{padding:14px}
 .p-search{width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:14px;font-family:inherit;font-size:14px;background:#fff;outline:none;color:var(--ink);margin-bottom:14px}
