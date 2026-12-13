@@ -136,31 +136,61 @@ function buildResultsAdmin(ctx){
     });
   }
 
-  function draw(){
-    var h = '<div class="card"><div class="card-head"><div class="card-title">\uD83D\uDCDD Results module</div>' +
-      '<span class="mod-pill ' + (on ? 'mod-on' : 'mod-off') + '" style="margin:0">' + (on ? 'ON' : 'OFF') + '</span></div>' +
-      '<div class="hint-text">' + (on ? 'Results is on. You can import students below.' : 'Results is off. Nothing changes in the app until you turn it on.') + '</div>';
-    if (isSA) h += '<button class="btn-primary full" id="rsToggle" style="margin-top:12px">' + (on ? 'Turn OFF' : 'Turn ON') + '</button>';
-    else if (!on) h += '<div class="hint-text" style="margin-top:8px">Ask the Super Admin to turn Results on.</div>';
-    h += '</div>';
-      if (on){
-      h += '<button class="wide-btn" onclick="location.href=\'results-exams.html\'">\uD83D\uDCDD Exams &amp; grade scale</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-components.html\'">\uD83E\uDDE9 Exam structure</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-rules.html\'">\uD83D\uDCD0 Subjects &amp; pass rules</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-combos.html\'">\uD83E\uDDD1\u200D\uD83C\uDF93 Student subjects</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-assign.html\'">\uD83D\uDC69\u200D\uD83C\uDFEB Assign teachers</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-teacher.html\'">\u270D\uFE0F Enter marks</button>';
-      h += '<button class="wide-btn" onclick="location.href=\'results-report.html\'">\uD83D\uDCCA Result summary &amp; report cards</button>';
-      h += '<div class="card"><div class="card-head"><div class="card-title">Import students (CSV)</div><span class="hint-text" id="rsCount"></span></div>' +
+  var CSS = '<style id="rhCss">' +
+    '.rh-bar{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}' +
+    '.rh-bar .rh-t{flex:1;min-width:0}.rh-bar b{font-size:15px;display:block}.rh-bar small{font-size:12px;color:var(--muted)}' +
+    '.rh-off{border:1.5px solid var(--border);background:transparent;color:var(--error);border-radius:10px;padding:7px 12px;font:600 12px "DM Sans",sans-serif;cursor:pointer}' +
+    '.rh-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}' +
+    '.rh-big{border:none;border-radius:16px;padding:16px 12px;text-align:left;color:#fff;cursor:pointer;font-family:"DM Sans",sans-serif;background:linear-gradient(135deg,var(--navy),var(--accent));box-shadow:var(--shadow)}' +
+    '.rh-big:active{transform:scale(.98)}.rh-big .ic{font-size:26px;display:block;margin-bottom:8px}.rh-big b{font-size:15px;display:block}.rh-big small{font-size:12px;opacity:.8}' +
+    '.rh-h{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:4px 4px 8px;text-transform:uppercase}' +
+    '.rh-list{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}' +
+    '.rh-row{display:flex;align-items:center;gap:12px;width:100%;border:none;background:transparent;padding:13px 14px;text-align:left;cursor:pointer;font-family:"DM Sans",sans-serif;color:var(--text);border-bottom:1px solid var(--border)}' +
+    '.rh-row:last-child{border-bottom:none}.rh-row:active{background:var(--input-bg)}' +
+    '.rh-n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--input-bg);color:var(--navy);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}' +
+    '.rh-tx{flex:1;min-width:0}.rh-tx b{display:block;font-size:14px;font-weight:600}.rh-tx small{display:block;font-size:12px;color:var(--muted);margin-top:1px}' +
+    '.rh-go{color:var(--muted);font-size:20px;line-height:1}' +
+    '.rh-det{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;padding:0 14px}' +
+    '.rh-det summary{list-style:none;cursor:pointer;padding:14px 0;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between}' +
+    '.rh-det summary::-webkit-details-marker{display:none}.rh-det summary:after{content:"\\203A";font-size:20px;color:var(--muted);transition:transform .2s}' +
+    '.rh-det[open] summary:after{transform:rotate(90deg)}.rh-det .in{padding-bottom:14px}' +
+    '</style>';
 
-    '<div class="hint-text" style="margin-bottom:12px">In Google Sheets: File &rarr; Download &rarr; Comma-separated values (.csv). The file needs the columns <b>Roll</b> and <b>Name</b>. ProgramName, GroupName, SectionName, StudentCatName and HouseName are used if present.</div>' +
+  function row(n, icon, title, sub, href){
+    return '<button class="rh-row" onclick="' + href + '"><span class="rh-n">' + n + '</span><span style="font-size:20px">' + icon + '</span>' +
+      '<span class="rh-tx"><b>' + title + '</b><small>' + sub + '</small></span><span class="rh-go">›</span></button>';
+  }
+  function go(f){ return "location.href='" + f + "'"; }
+
+  function draw(){
+    var h = CSS + '<div class="rh-bar"><div class="rh-t"><b>📝 Results</b><small>' +
+      (on ? 'Module is on' : 'Module is off. Nothing changes in the app until you turn it on.') + '</small></div>' +
+      '<span class="mod-pill ' + (on ? 'mod-on' : 'mod-off') + '" style="margin:0">' + (on ? 'ON' : 'OFF') + '</span>';
+    if (isSA) h += '<button class="' + (on ? 'rh-off' : 'btn-sm') + '" id="rsToggle">' + (on ? 'Turn off' : 'Turn ON') + '</button>';
+    h += '</div>';
+    if (!on && !isSA) h += '<div class="hint-text" style="margin:0 4px">Ask the Super Admin to turn Results on.</div>';
+    if (on){
+      h += '<div class="rh-quick">' +
+        '<button class="rh-big" onclick="' + go('results-teacher.html') + '"><span class="ic">✍️</span><b>Enter marks</b><small>Type marks for a subject</small></button>' +
+        '<button class="rh-big" onclick="' + go('results-report.html') + '"><span class="ic">📊</span><b>Report cards</b><small>Summary, ranks &amp; PDFs</small></button></div>';
+      h += '<div class="rh-h">Set up &middot; in this order</div><div class="rh-list">' +
+        row(1, '🧑‍🎓', 'Students', 'Import from a CSV file, view saved students', "var d=document.getElementById('rsStudents');d.open=true;d.scrollIntoView({behavior:'smooth'})") +
+        row(2, '📝', 'Exams &amp; grade scale', 'Create exams, open or lock marks entry, set grades', go('results-exams.html')) +
+        row(3, '🧩', 'Exam structure', 'Written, quizzes and attendance weights', go('results-components.html')) +
+        row(4, '📐', 'Subjects &amp; pass rules', 'Subject list, order and pass marks', go('results-rules.html')) +
+        row(5, '📚', 'Student subjects', 'Subject groups and 4th subject per student', go('results-combos.html')) +
+        row(6, '👩‍🏫', 'Assign teachers', 'Who enters marks for each subject and section', go('results-assign.html')) +
+        '</div>';
+      h += '<div class="rh-h">Students</div><div id="rsStudents-wrap">' +
+        '<details class="rh-det" id="rsStudents"><summary>Import students (CSV)</summary><div class="in">' +
+        '<div class="hint-text" style="margin-bottom:12px">In Google Sheets: File &rarr; Download &rarr; Comma-separated values (.csv). The file needs the columns <b>Roll</b> and <b>Name</b>. ProgramName, GroupName, SectionName, StudentCatName and HouseName are used if present.</div>' +
         '<div class="field"><label>Batch</label><input id="rsBatch" placeholder="e.g. 2028"></div>' +
         '<div class="field"><label>CSV file</label><input type="file" id="rsFile" accept=".csv,text/csv"></div>' +
-        '<div id="rsPreview"></div></div>' +
-        '<div class="card"><div class="card-head"><div class="card-title">Saved students</div></div>' +
+        '<div id="rsPreview"></div></div></details>' +
+        '<details class="rh-det"><summary><span>Saved students <span class="hint-text" id="rsCount" style="font-weight:400;margin-left:6px"></span></span></summary><div class="in">' +
         '<div class="field"><input id="rsSearch" placeholder="Search name or roll"></div>' +
         '<div class="field"><select id="rsSec"><option value="">All sections</option></select></div>' +
-        '<div id="rsList"><div class="hint-text">Loading...</div></div></div>';
+        '<div id="rsList"><div class="hint-text">Loading...</div></div></div></details></div>';
     }
     app.innerHTML = h;
 
