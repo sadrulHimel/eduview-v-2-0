@@ -47,7 +47,7 @@ function buildResultsAssign(ctx){
     var secs = sections();
     if (secs.indexOf(S.section) < 0) S.section = secs[0] || '';
 
-    var h = '<a class="hint-text" href="results-admin.html" style="display:block;margin-bottom:10px">&lsaquo; Results</a>';
+    var h = '';   /* the back button comes from rsAddBack() */
     if (!students.length){
       app.innerHTML = h + '<div class="card"><div class="hint-text">Import students first.</div></div>'; return;
     }

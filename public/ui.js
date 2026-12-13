@@ -1,5 +1,6 @@
 /* ui.js - shared EduView v2 shell: top bar, bottom nav, toast, modals, helpers */
 (function(){
+  try { if (window.self !== window.top) document.documentElement.classList.add('ev-framed'); } catch(e){ document.documentElement.classList.add('ev-framed'); }
   function bar(msg){
     var n = document.querySelectorAll('.evbar').length;
     var d = document.createElement('div'); d.className = 'evbar';

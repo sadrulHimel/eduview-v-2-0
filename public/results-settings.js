@@ -61,7 +61,7 @@ function buildResultsSettings(ctx){
   function draw(){
     var batches = uniq(students.map(function(s){ return s.batch; }));
     if (batches.indexOf(S.batch) < 0) S.batch = batches[batches.length - 1] || '';
-    var h = '<a class="hint-text" href="results-admin.html" style="display:block;margin-bottom:10px">&lsaquo; Results</a>';
+    var h = '';   /* the back button comes from rsAddBack() (hidden when this page is shown inside the report page) */
 
     h += '<div class="card"><div class="card-title" style="margin-bottom:12px">School details on the report card</div>' +
       fld('rsSchool', 'School name', val('SCHOOL')) + fld('rsAddr', 'Address', val('ADDRESS')) +

@@ -137,6 +137,51 @@ function injectReportStyle_(){
   document.head.appendChild(st);
 }
 
+function injectReportStyle3_(){
+  if (document.getElementById('rrStyle')) return;
+  var css =
+    '.rr-back{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--navy);font-size:13px;font-weight:700;text-decoration:none;box-shadow:var(--shadow);margin-bottom:12px}' +
+    '.rr-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 4px 8px}' +
+    '.rr-search{position:relative;margin-bottom:12px}' +
+    '.rr-search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.6}' +
+    '.rr-search input{width:100%;padding:12px 14px 12px 38px;border-radius:14px;border:1.5px solid var(--border);background:var(--input-bg);font-family:inherit;font-size:14px;outline:none}' +
+    '.rr-search input:focus{border-color:var(--navy);background:#fff}' +
+    '.rr-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}' +
+    '.rr-chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-right:-4px;scrollbar-width:none}.rr-chips.scroll::-webkit-scrollbar{display:none}' +
+    '.rr-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer;transition:all .15s}' +
+    '.rr-chip b{font-weight:700;font-size:11px;min-width:20px;text-align:center;padding:2px 6px;border-radius:99px;background:var(--input-bg);color:var(--muted)}' +
+    '.rr-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.rr-chip.on b{background:rgba(255,255,255,.22);color:#fff}' +
+    '.rr-chip.zero{opacity:.45}.rr-chip.good.on{background:#2e7d32;border-color:#2e7d32}.rr-chip.bad.on{background:#c62828;border-color:#c62828}' +
+    '.rr-more{border-top:1px solid var(--border);margin-top:4px}' +
+    '.rr-more summary{list-style:none;cursor:pointer;padding:13px 2px;font-size:13px;font-weight:700;color:var(--navy);display:flex;align-items:center;justify-content:space-between}' +
+    '.rr-more summary::-webkit-details-marker{display:none}.rr-more summary:after{content:"\\203A";font-size:20px;color:var(--muted);transition:transform .2s}' +
+    '.rr-more[open] summary:after{transform:rotate(90deg)}' +
+    '.rr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:6px}' +
+    '.rr-grid label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}' +
+    '.rr-acts{display:flex;gap:8px;margin-top:10px}' +
+    '.rr-acts button{flex:1;padding:11px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--navy);font:700 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}' +
+    '.rr-bar{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}' +
+    '.rr-bar .l{width:82px;flex:0 0 82px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text)}' +
+    '.rr-bar .t{flex:1;height:9px;background:#eceef6;border-radius:99px;overflow:hidden}.rr-bar .t i{display:block;height:100%;border-radius:99px}' +
+    '.rr-bar .n{width:40px;text-align:right;font-weight:700;color:var(--text)}' +
+    '.rr-chart summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}' +
+    '.rr-chart summary::-webkit-details-marker{display:none}.rr-chart summary:after{content:"\\203A";font-size:20px;color:var(--muted);transition:transform .2s}' +
+    '.rr-chart[open] summary:after{transform:rotate(90deg)}.rr-chart .h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}' +
+    '.rr-count{display:flex;align-items:center;gap:8px;margin:2px 4px 10px;font-size:13px;color:var(--muted);flex-wrap:wrap}' +
+    '.rr-count b{color:var(--text)}.rr-count .g{color:#2e7d32;font-weight:700}.rr-count .r{color:#c62828;font-weight:700}' +
+    '.rr-list{padding:4px 14px}' +
+    '.rr-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}.rr-row:last-child{border-bottom:none}' +
+    '.rr-av{flex:0 0 42px;height:42px;border-radius:13px;background:#e8eaf6;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}' +
+    '.rr-row.fail .rr-av{background:#fdecea;color:#c62828}.rr-row.pass .rr-av{background:#e8f5e9;color:#2e7d32}' +
+    '.rr-mid{flex:1;min-width:0}.rr-name{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.rr-meta{font-size:12px;color:var(--muted);margin-top:2px}.rr-meta b{color:var(--text);font-weight:700}' +
+    '.rr-fails{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.rr-fails span{font-size:11px;font-weight:700;background:#fdecea;color:#c62828;padding:2px 9px;border-radius:99px}' +
+    '.rr-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px}' +
+    '.rr-view{border:none;background:var(--input-bg);color:var(--navy);font:700 12px "Plus Jakarta Sans",sans-serif;padding:7px 12px;border-radius:10px;cursor:pointer}.rr-view:active{background:#e3e7f6}';
+  var st = document.createElement('style'); st.id = 'rrStyle'; st.textContent = css;
+  document.head.appendChild(st);
+}
+
 function injectReportStyle2_(){
   if (document.getElementById('tcStyle2')) return;
   var css =
@@ -302,7 +347,7 @@ function buildResultsReport(ctx){
       '<button class="btn-primary full" onclick="location.href=\'results-admin.html\'">Go to Results</button></div>';
     return;
   }
-  injectReportStyle2_();
+  injectReportStyle2_(); injectReportStyle3_();
   document.body.insertAdjacentHTML('beforeend',
     '<div id="tcView"><div class="tc-bar"><button id="tcClose">\u2715 Close</button><span id="tcCount"></span>' +
     '<button id="tcPrintBtn">\u2B07\uFE0F Download PDF</button></div>' +
@@ -955,28 +1000,36 @@ function buildResultsReport(ctx){
     var chipList = [['all', 'All', base.length], ['pass', 'Pass', nPass], ['fail', 'Fail', base.length - nPass]];
     for (i = 1; i <= top; i++) chipList.push(['f' + i, 'Failed ' + i, cnt[i] || 0]);
     var fcSet = (S.fc !== undefined && S.fc !== '');
-    var chips = chipList.map(function(c){
+    function chipHtml(c){
       var on = c[0] === 'all' ? (!S.res && !fcSet) : c[0] === 'pass' ? S.res === 'pass' && !fcSet :
                c[0] === 'fail' ? S.res === 'fail' && !fcSet : (fcSet && S.fcm !== 'ge' && 'f' + S.fc === c[0] && !S.res);
-      return '<button class="btn-sm" data-chip="' + c[0] + '" style="' + (on ? 'background:#1a237e;color:#fff' : '') + '">' + c[1] + ' &middot; ' + c[2] + '</button>';
-    }).join('');
+      var cls = 'rr-chip' + (on ? ' on' : '') + (c[2] === 0 && c[0] !== 'all' ? ' zero' : '') + (c[0] === 'pass' ? ' good' : c[0] === 'fail' ? ' bad' : '');
+      return '<button class="' + cls + '" data-chip="' + c[0] + '">' + c[1] + ' <b>' + c[2] + '</b></button>';
+    }
+    var mainChips = chipList.slice(0, 3).map(chipHtml).join('');
+    var failChips = chipList.slice(3).map(chipHtml).join('');
+    var advOpen = !!(S.section || S.group || S.grade || S.subj || S.gmin || S.gmax || (S.sort && S.sort !== 'roll') || S.fcm === 'ge');
+    function fld_(inner, label){ return '<div><label>' + label + '</label>' + inner + '</div>'; }
+    function selx_(f, label, cur, opts){ return fld_('<select class="rfIn" data-f="' + f + '" style="' + RF + '">' + opts.map(function(o){ return opt_(o[0], o[1], cur); }).join('') + '</select>', label); }
+    function numx_(f, label, cur){ return fld_('<input class="rfIn" data-f="' + f + '" type="number" inputmode="decimal" step="any" value="' + esc(cur === undefined ? '' : cur) + '" style="' + RF + '">', label); }
 
     var nums = [['', 'Any']]; for (i = 0; i <= top; i++) nums.push([String(i), String(i)]);
-    box.innerHTML = '<div class="card"><div class="card-title" style="margin-bottom:8px">Filters</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">' + chips + '</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-      sel_('section', 'Section', S.section, [['', 'All sections']].concat(sk.map(function(k){ return [k, k]; }))) +
-      sel_('group', 'Group', S.group, [['', 'All groups']].concat(gk.map(function(k){ return [k, k]; }))) +
-      sel_('res', 'Result', S.res || '', [['', 'All'], ['pass', 'Pass'], ['fail', 'Fail']]) +
-      sel_('grade', 'Overall grade', S.grade || '', gradeOpts) +
-      sel_('fcm', 'Failed subjects', S.fcm || 'eq', [['eq', 'Exactly'], ['ge', 'At least']]) +
-      sel_('fc', 'How many', fcSet ? S.fc : '', nums) +
-      sel_('subj', 'Failed in subject', S.subj || '', subjOpts) +
-      sel_('sort', 'Sort by', S.sort || 'roll', [['roll', 'Roll'], ['gpa_d', 'GPA high to low'], ['gpa_a', 'GPA low to high'], ['tot_d', 'Total marks high to low'], ['fail_d', 'Most failed subjects first']]) +
-      inp_('gmin', 'GPA from', S.gmin) + inp_('gmax', 'GPA to', S.gmax) + '</div>' +
-      '<div class="field" style="margin-top:8px"><input class="rfIn" data-f="q" placeholder="Search name or roll" value="' + esc(S.q || '') + '" style="' + RF + '"></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm" id="rfReset">Reset filters</button><button class="btn-sm" id="rfCsv">\u2B07\uFE0F Download list (CSV)</button></div>' +
-      '<button class="btn-primary full" id="rfPrint" style="margin-top:10px">\u2B07\uFE0F Preview &amp; PDF of the filtered students</button></div>';
+    box.innerHTML = '<div class="card">' +
+      '<div class="rr-search"><span>🔍</span><input class="rfIn" data-f="q" placeholder="Search name or roll" value="' + esc(S.q || '') + '"></div>' +
+      '<div class="rr-chips">' + mainChips + '</div>' +
+      '<div class="rr-chips scroll">' + failChips + '</div>' +
+      '<details class="rr-more"' + (advOpen ? ' open' : '') + '><summary>More filters &amp; sorting</summary><div class="rr-grid">' +
+      selx_('section', 'Section', S.section, [['', 'All sections']].concat(sk.map(function(k){ return [k, k]; }))) +
+      selx_('group', 'Group', S.group, [['', 'All groups']].concat(gk.map(function(k){ return [k, k]; }))) +
+      selx_('grade', 'Overall grade', S.grade || '', gradeOpts) +
+      selx_('subj', 'Failed in subject', S.subj || '', subjOpts) +
+      selx_('fcm', 'Failed subjects', S.fcm || 'eq', [['eq', 'Exactly'], ['ge', 'At least']]) +
+      selx_('fc', 'How many', fcSet ? S.fc : '', nums) +
+      numx_('gmin', 'GPA from', S.gmin) + numx_('gmax', 'GPA to', S.gmax) +
+      '<div style="grid-column:1/-1">' + selx_('sort', 'Sort by', S.sort || 'roll', [['roll', 'Roll'], ['gpa_d', 'GPA high to low'], ['gpa_a', 'GPA low to high'], ['tot_d', 'Total marks high to low'], ['fail_d', 'Most failed subjects first']]) + '</div>' +
+      '</div></details>' +
+      '<div class="rr-acts"><button id="rfReset">Reset</button><button id="rfCsv">⬇️ CSV list</button></div>' +
+      '<button class="btn-primary full" id="rfPrint" style="margin-top:10px">⬇️ Preview &amp; PDF of these students</button></div>';
 
     Array.prototype.forEach.call(box.querySelectorAll('.rfIn'), function(el){
       var f = el.getAttribute('data-f'), isSel = el.tagName === 'SELECT';
@@ -1027,25 +1080,29 @@ function buildResultsReport(ctx){
     var max = 0; items.forEach(function(it){ if (it.v > max) max = it.v; });
     return items.map(function(it){
       var w = max ? Math.round(it.v / max * 100) : 0;
-      return '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px"><div style="width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(it.l) + '</div>' +
-        '<div style="flex:1;background:#eef2f7;border-radius:6px;height:14px;overflow:hidden"><div style="width:' + w + '%;height:100%;background:' + (it.c || '#1a237e') + '"></div></div>' +
-        '<div style="width:38px;text-align:right;font-weight:700">' + esc(it.t) + '</div></div>';
+      return '<div class="rr-bar"><div class="l">' + esc(it.l) + '</div><div class="t"><i style="width:' + w + '%;background:' + (it.c || 'var(--navy)') + '"></i></div><div class="n">' + esc(it.t) + '</div></div>';
     }).join('');
   }
 
   function chartsHtml_(base){
     if (!base.length) return '';
     var e = examOf(), pass = base.filter(function(r){ return r.passed; }).length, fail = base.length - pass;
-    var deg = Math.round(pass / base.length * 360);
-    var pie = '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px"><div style="width:96px;height:96px;border-radius:50%;flex-shrink:0;background:conic-gradient(#2e9e58 0 ' + deg + 'deg,#d33a3a ' + deg + 'deg 360deg)"></div>' +
-      '<div style="font-size:12px;line-height:1.7"><span style="color:#2e9e58">\u25A0</span> Pass: <b>' + pass + '</b> (' + Math.round(pass / base.length * 100) + '%)<br><span style="color:#d33a3a">\u25A0</span> Fail: <b>' + fail + '</b></div></div>';
+    var pct = Math.round(pass / base.length * 100);
+    var gp = base.filter(function(r){ return r.passed; }).map(function(r){ return r.gpa; });
+    var avg = gp.length ? gp.reduce(function(a, b){ return a + b; }, 0) / gp.length : 0;
+    var scope = S.section || 'all sections';
+    var top = '<div class="rr-sec">Result overview &middot; ' + esc(scope) + (S.group ? ', ' + esc(S.group) : '') + '</div>' +
+      '<div class="card tdy" style="cursor:default"><div class="ring" style="--p:' + pct + '"><span>' + pct + '%</span></div>' +
+      '<div class="tdy-tx"><div class="tdy-row"><i style="background:#43a047"></i><b>' + pass + '</b> passed</div>' +
+      '<div class="tdy-row"><i style="background:#ef5350"></i><b>' + fail + '</b> failed</div>' +
+      '<div class="tdy-sub">' + base.length + ' students &middot; average GPA of passed ' + f2_(avg) + '</div></div></div>';
 
     var fcnt = {}, maxN = 0;
     base.forEach(function(r){ var n = fi_(r).n; fcnt[n] = (fcnt[n] || 0) + 1; if (n > maxN) maxN = n; });
     var fitems = [], i;
-    for (i = 0; i <= Math.max(7, maxN); i++) fitems.push({l: i + ' failed', v: fcnt[i] || 0, t: String(fcnt[i] || 0), c: i === 0 ? '#2e9e58' : '#d33a3a'});
+    for (i = 0; i <= Math.max(3, maxN); i++) fitems.push({l: i === 0 ? 'None failed' : i + ' failed', v: fcnt[i] || 0, t: String(fcnt[i] || 0), c: i === 0 ? '#43a047' : '#ef5350'});
 
-    var sc = scale.slice().sort(function(a, b){ return b.min - a.min; }), gc = {}, pal = ['#2e9e58', '#4caf50', '#2f6fe4', '#e09a1a', '#f08a24', '#d33a3a', '#8e24aa', '#546e7a'];
+    var sc = scale.slice().sort(function(a, b){ return b.min - a.min; }), gc = {}, pal = ['#2e9e58', '#4caf50', '#2f6fe4', '#e09a1a', '#f08a24', '#ef5350', '#8e24aa', '#546e7a'];
     base.forEach(function(r){ gc[r.gpaLetter] = (gc[r.gpaLetter] || 0) + 1; });
     var gitems = sc.map(function(g, k){ return {l: g.letter, v: gc[g.letter] || 0, t: String(gc[g.letter] || 0), c: pal[k % pal.length]}; });
 
@@ -1053,34 +1110,34 @@ function buildResultsReport(ctx){
       var n = 0, p = 0;
       base.forEach(function(r){ r.subs.forEach(function(s){ if (s.key === es.key){ n++; if (s.gp > 0) p++; } }); });
       var pc = n ? Math.round(p / n * 100) : 0;
-      return {l: es.label, v: pc, t: n ? pc + '%' : '-', c: pc >= 80 ? '#2e9e58' : pc >= 60 ? '#2f6fe4' : '#e09a1a'};
+      return {l: es.label, v: pc, t: n ? pc + '%' : '-', c: pc >= 80 ? '#43a047' : pc >= 60 ? '#2f6fe4' : '#e09a1a'};
     });
 
-    return '<div class="card"><details open><summary style="font-weight:700;font-size:14px;cursor:pointer">Charts (' + (S.section || 'all sections') + (S.group ? ', ' + esc(S.group) : '') + ')</summary><div style="margin-top:10px">' +
-      '<div class="sec-title" style="margin:0 0 6px">Pass and fail</div>' + pie +
-      '<div class="sec-title" style="margin:8px 0 4px">Students by number of failed subjects</div>' + bars_(fitems) +
-      '<div class="sec-title" style="margin:12px 0 4px">Overall grade</div>' + bars_(gitems) +
-      '<div class="sec-title" style="margin:12px 0 4px">Subject pass rate</div>' + bars_(sitems) + '</div></details></div>';
+    return top + '<div class="card" style="margin-top:12px"><details class="rr-chart"><summary>Breakdown</summary>' +
+      '<div class="h">Students by failed subjects</div>' + bars_(fitems) +
+      '<div class="h">Overall grade</div>' + bars_(gitems) +
+      '<div class="h">Subject pass rate</div>' + bars_(sitems) + '</details></div>';
   }
 
   function drawList(){
     var box = document.getElementById('rpList'); if (!box) return;
-    if (!S.examId){ box.innerHTML = '<div class="hint-text">Choose an exam.</div>'; return; }
+    if (!S.examId){ box.innerHTML = '<div class="hint-text" style="padding:6px 4px">Choose an exam to see its results.</div>'; return; }
     var base = filtered(true, true), rows = filtered(false), pass = rows.filter(function(r){ return r.passed; }).length;
     var h = chartsHtml_(base);
-    h += '<div class="hint-text" style="margin:4px 0 10px"><b>' + rows.length + '</b> students shown &middot; <span style="color:#2e7d32">' + pass + ' pass</span> &middot; <span style="color:var(--error)">' + (rows.length - pass) + ' fail</span></div>';
+    h += '<div class="rr-sec">Students</div><div class="rr-count"><b>' + rows.length + '</b> shown <span>&middot;</span> <span class="g">' + pass + ' pass</span> <span>&middot;</span> <span class="r">' + (rows.length - pass) + ' fail</span></div>';
     if (!rows.length) h += '<div class="card"><div class="hint-text">' + (results.length ? 'No students match these filters.' : 'No marks have been entered for this exam yet.') + '</div></div>';
     else {
-      h += '<div class="card">';
+      h += '<div class="card rr-list">';
       rows.slice(0, 100).forEach(function(r){
         var f = fi_(r);
-        h += '<div class="list-row"><div class="row-info"><div class="row-name">' + esc(r.st.name) + '</div>' +
-          '<div class="row-sub">' + esc(r.st.roll) + ' &middot; GPA ' + f2_(r.gpa) + ' &middot; Total ' + f2_(r.totalRounded) + ' &middot; ' + r.subs.length + ' subjects</div>' +
-          (f.n ? '<div class="row-sub" style="color:var(--error);white-space:normal">Failed (' + f.n + '): ' + esc(f.names.join(', ')) + '</div>' : '') + '</div>' +
-          '<span class="pill ' + (r.passed ? 'pill-green' : 'pill-red') + '">' + (r.passed ? 'Pass' : 'Fail') + '</span>' +
-          '<button class="btn-sm rpView" data-roll="' + esc(r.st.roll) + '">View</button></div>';
+        h += '<div class="rr-row ' + (r.passed ? 'pass' : 'fail') + '"><div class="rr-av">' + esc(EV.initials(r.st.name)) + '</div>' +
+          '<div class="rr-mid"><div class="rr-name">' + esc(r.st.name) + '</div>' +
+          '<div class="rr-meta">' + esc(r.st.roll) + ' &middot; <b>GPA ' + f2_(r.gpa) + '</b> &middot; Total ' + f2_(r.totalRounded) + '</div>' +
+          (f.n ? '<div class="rr-fails">' + f.names.map(function(n){ return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
+          '<div class="rr-right"><span class="pill ' + (r.passed ? 'pill-green' : 'pill-red') + '">' + (r.passed ? 'Pass' : 'Fail') + '</span>' +
+          '<button class="rr-view rpView" data-roll="' + esc(r.st.roll) + '">View &rsaquo;</button></div></div>';
       });
-      if (rows.length > 100) h += '<div class="hint-text" style="margin-top:8px">Showing the first 100. Narrow the filters to see the rest.</div>';
+      if (rows.length > 100) h += '<div class="hint-text" style="padding:10px 0">Showing the first 100. Narrow the filters to see the rest.</div>';
       h += '</div>';
     }
     box.innerHTML = h;
@@ -1093,20 +1150,30 @@ function buildResultsReport(ctx){
     document.getElementById('rpTabRes').style.display = t === 'res' ? '' : 'none';
     var st = document.getElementById('rpTabSet');
     st.style.display = t === 'set' ? '' : 'none';
-    if (t === 'set' && !st.firstChild) st.innerHTML = '<iframe src="results-settings.html" style="width:100%;height:82vh;border:0;border-radius:12px;background:#fff"></iframe>';
+    if (t === 'set' && !st.firstChild){
+      var fr = document.createElement('iframe');
+      fr.src = 'results-settings.html'; fr.setAttribute('title', 'Report settings');
+      fr.style.cssText = 'width:100%;height:70vh;border:0;display:block;background:transparent';
+      fr.onload = function(){
+        try {
+          var d = fr.contentDocument, fit = function(){ fr.style.height = Math.max(300, d.documentElement.scrollHeight) + 'px'; };
+          fit(); new fr.contentWindow.ResizeObserver(fit).observe(d.body);
+        } catch(e){}
+      };
+      st.appendChild(fr);
+    }
     Array.prototype.forEach.call(document.querySelectorAll('.rpTab'), function(b){
-      var on = b.getAttribute('data-t') === t;
-      b.style.background = on ? '#1a237e' : ''; b.style.color = on ? '#fff' : '';
+      b.className = 'rpTab' + (b.getAttribute('data-t') === t ? ' on' : '');
     });
   }
 
   function drawShell(){
-    app.innerHTML = '<a class="hint-text" href="results-admin.html" style="display:block;margin-bottom:10px">&lsaquo; Results</a>' +
-      '<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn-sm rpTab" data-t="res">Result summary</button><button class="btn-sm rpTab" data-t="set">Report settings</button></div>' +
+    app.innerHTML = '<a class="rr-back" href="results-admin.html">&lsaquo; Results</a>' +
+      '<div class="seg"><button class="rpTab" data-t="res"><span>📊</span> Summary</button><button class="rpTab" data-t="set"><span>⚙️</span> Report settings</button></div>' +
       '<div id="rpTabSet" style="display:none"></div>' +
       '<div id="rpTabRes"><div class="card"><div class="field" style="margin:0"><label>Exam</label><select id="rpExam"><option value="">Select exam</option>' +
       exams.map(function(e){ return '<option value="' + esc(e.id) + '">' + esc(e.name) + (e.batch ? ' (batch ' + esc(e.batch) + ')' : '') + '</option>'; }).join('') + '</select></div></div>' +
-      '<div id="rpFilters"></div><div id="rpList"><div class="hint-text">Choose an exam.</div></div></div>';
+      '<div id="rpFilters"></div><div id="rpList"><div class="hint-text" style="padding:6px 4px">Choose an exam to see its results.</div></div></div>';
     document.getElementById('rpExam').onchange = function(){ selectExam(this.value); };
     Array.prototype.forEach.call(document.querySelectorAll('.rpTab'), function(b){ b.onclick = function(){ setTab(b.getAttribute('data-t')); }; });
     setTab('res');
