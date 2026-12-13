@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Navy Anchorage School and College Dhaka</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;900&family=Source+Serif+4:wght@400;600&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* =====================================================
+   NASCD — "NAVAL GAZETTE" DESIGN
+   Newspaper-style · 3-column · Navy / Crimson / Gold
+   All images are inline SVG — nothing can break.
+   ===================================================== */
+:root{
+  --bg:#08142b; --bg2:#0c1d3d; --navy:#0f2557; --navy2:#1b3a7a;
+  --crimson:#a4262c; --gold:#c9a94a; --gold2:#e3c673;
+  --paper:#fdfbf6; --paper2:#f3eee2; --line:#d6ceba; --ink:#1b2233; --muted:#5b6478;
+  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+  --text:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --sans:'Libre Franklin',Arial,Helvetica,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:15px;line-height:1.65}
+a{color:inherit;text-decoration:none}
+ul{list-style:none}
+.wrap{max-width:1280px;margin:0 auto;padding:0 1.25rem}
+svg{display:block}
+
+/* ---------- TOP STRIP ---------- */
+.strip{background:#040b1a;color:#8e9cb8;font-family:var(--sans);font-size:.72rem;letter-spacing:.03em;padding:.38rem 0}
+.strip .wrap{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center}
+.strip span{margin-right:1.2rem}
+.strip b{color:var(--gold2);font-weight:600;margin-right:.3rem}
+.btn-login{background:var(--crimson);color:#fff;font-weight:600;padding:.22rem .9rem;letter-spacing:.06em;text-transform:uppercase;font-size:.68rem;transition:background .2s}
+.btn-login:hover{background:#c0303a}
+
+/* ---------- MASTHEAD ---------- */
+.mast{position:relative;overflow:hidden;background:linear-gradient(180deg,#0a1b3b 0%,#102a5c 70%,#16397a 100%);text-align:center;padding:1.6rem 0 0;border-top:3px solid var(--gold)}
+.mast-ship{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px;opacity:.55;pointer-events:none}
+.mast .wrap{position:relative;z-index:2}
+.mast-logo{width:92px;height:92px;margin:0 auto .5rem;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.mast-kicker{font-family:var(--sans);font-size:.7rem;letter-spacing:.34em;text-transform:uppercase;color:var(--gold2);margin-bottom:.45rem}
+.mast h1{font-family:var(--serif);font-weight:900;color:#fff;line-height:1.02;letter-spacing:.01em;text-shadow:0 3px 14px rgba(0,0,0,.45)}
+.mast h1 .l1{display:block;font-size:clamp(2.1rem,6.4vw,4.6rem);text-transform:uppercase}
+.mast h1 .l2{display:block;font-size:clamp(1.05rem,2.7vw,1.9rem);font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);margin-top:.35rem}
+.mast-rule{display:flex;align-items:center;gap:.8rem;max-width:620px;margin:.9rem auto .7rem;color:var(--gold)}
+.mast-rule::before,.mast-rule::after{content:'';flex:1;height:2px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);height:5px}
+.mast-info{font-family:var(--sans);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:#c4d0e8;padding-bottom:1.4rem}
+.mast-info b{color:#fff}
+
+/* ---------- GAZETTE BAR ---------- */
+.gbar{background:var(--paper);border-bottom:3px double var(--navy);font-family:var(--sans);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gbar .wrap{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding-top:.4rem;padding-bottom:.4rem}
+.gbar b{color:var(--crimson)}
+
+/* ---------- NAV ---------- */
+.nav{background:#050e20;position:sticky;top:0;z-index:900;border-bottom:1px solid #1d2e52}
+.nav .wrap{display:flex;align-items:center;position:relative}
+.nav-links{display:flex;flex-wrap:wrap}
+.nav-links>li{position:relative}
+.nav-links>li>a{display:block;font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#cfd8ea;padding:.7rem 1rem;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.nav-links>li>a:hover,.nav-links>li>a.on{color:var(--gold2);border-bottom-color:var(--crimson)}
+.dd>a::after{content:' ▾';font-size:.6rem;opacity:0;transition:opacity .2s}
+.dd:hover>a::after{opacity:1}
+.sub{display:none;position:absolute;top:100%;left:0;min-width:210px;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--crimson);box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:999}
+.dd:hover .sub{display:block}
+.sub a{display:block;padding:.55rem 1rem;font-family:var(--sans);font-size:.78rem;color:var(--ink);border-bottom:1px dotted var(--line)}
+.sub li:last-child a{border-bottom:none}
+.sub a:hover{background:var(--paper2);color:var(--crimson);padding-left:1.25rem}
+.burger{display:none;background:none;border:none;cursor:pointer;color:#fff;font-family:var(--sans);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;padding:.7rem 0}
+
+/* ---------- TICKER ---------- */
+.tick{background:var(--crimson);color:#fff;display:flex;overflow:hidden;font-family:var(--sans)}
+.tick-l{background:#7d1a20;padding:.45rem 1rem;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.tick-w{flex:1;overflow:hidden;display:flex;align-items:center}
+.tick-t{display:flex;gap:2.6rem;white-space:nowrap;animation:tk 38s linear infinite;padding-left:1rem}
+.tick-t a{font-size:.78rem;font-weight:500}
+.tick-t a::before{content:'◆';font-size:.5rem;margin-right:.5rem;color:var(--gold2);vertical-align:middle}
+.tick:hover .tick-t{animation-play-state:paused}
+@keyframes tk{to{transform:translateX(-50%)}}
+
+/* ---------- 3-COLUMN GRID ---------- */
+.page{max-width:1280px;margin:1.3rem auto;padding:0 1.25rem;display:grid;grid-template-columns:250px minmax(0,1fr) 275px;gap:1.1rem;align-items:start}
+.col{background:var(--paper);border:1px solid #0b1a38;box-shadow:0 2px 0 var(--gold),0 8px 22px rgba(0,0,0,.35);padding:1.1rem}
+.col-h{font-family:var(--serif);font-weight:900;font-size:1.05rem;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);text-align:center;border-top:3px solid var(--navy);border-bottom:1px solid var(--navy);padding:.4rem 0;margin-bottom:.9rem}
+.col-h small{display:block;font-family:var(--sans);font-weight:500;font-size:.6rem;letter-spacing:.2em;color:var(--crimson);margin-top:-.05rem}
+
+.rule{display:flex;align-items:center;gap:.6rem;color:var(--crimson);margin:1.3rem 0;font-size:.7rem}
+.rule::before,.rule::after{content:'';flex:1;border-top:1px solid var(--navy)}
+
+/* ---------- LEFT: CLASSIFIEDS ---------- */
+.cls{border:1px solid var(--navy);padding:.6rem .7rem;margin-bottom:.65rem;background:#fff;position:relative}
+.cls::before{content:'';position:absolute;inset:3px;border:1px dotted var(--line);pointer-events:none}
+.cls time{display:block;font-family:var(--sans);font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--crimson);margin-bottom:.15rem;position:relative}
+.cls p{font-family:var(--serif);font-weight:700;font-size:.88rem;line-height:1.3;color:var(--navy);position:relative}
+.cls a{font-family:var(--sans);font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);position:relative;display:inline-block;margin-top:.3rem;border-bottom:1px solid var(--muted)}
+.cls a:hover{color:var(--crimson);border-color:var(--crimson)}
+.more{display:block;text-align:center;font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:var(--navy);color:#fff;padding:.5rem;margin-top:.8rem;transition:background .2s}
+.more:hover{background:var(--crimson)}
+.sidebox{margin-top:1.1rem;border:2px solid var(--navy);padding:.8rem;text-align:center;background:var(--paper2)}
+.sidebox h4{font-family:var(--serif);font-size:.95rem;color:var(--navy)}
+.sidebox p{font-family:var(--sans);font-size:.72rem;color:var(--muted);margin:.25rem 0 .55rem;line-height:1.45}
+
+/* ---------- CENTER ---------- */
+.lead-h{font-family:var(--serif);font-weight:900;font-size:clamp(1.5rem,3vw,2.2rem);line-height:1.12;color:var(--navy);text-align:center}
+.lead-sub{font-family:var(--sans);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--crimson);text-align:center;margin:.35rem 0 .9rem}
+.body{column-count:2;column-gap:1.6rem;column-rule:1px solid var(--line);text-align:justify;hyphens:auto}
+.body p{margin-bottom:.7rem;font-size:.92rem}
+.body p:first-child::first-letter{font-family:var(--serif);font-weight:900;font-size:3.5rem;float:left;line-height:.82;padding:.28rem .45rem 0 0;color:var(--crimson)}
+.body strong{color:var(--navy)}
+.numbers{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--navy);border-bottom:3px solid var(--navy);margin:1.2rem 0}
+.num{text-align:center;padding:.7rem .3rem;border-right:1px solid var(--line)}
+.num:last-child{border-right:none}
+.num strong{display:block;font-family:var(--serif);font-weight:900;font-size:1.7rem;color:var(--crimson);line-height:1}
+.num span{font-family:var(--sans);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.pull{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pq{border-left:4px solid var(--crimson);background:var(--paper2);padding:.8rem 1rem}
+.pq h4{font-family:var(--sans);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--crimson);margin-bottom:.3rem}
+.pq p{font-family:var(--serif);font-style:italic;font-size:.93rem;line-height:1.5;color:var(--navy)}
+
+.people{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.person{display:flex;gap:.8rem;border:1px solid var(--navy);background:#fff;padding:.6rem}
+.person svg{width:84px;height:100px;flex-shrink:0;border:1px solid var(--navy)}
+.person .r{font-family:var(--sans);font-size:.6rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--crimson)}
+.person h4{font-family:var(--serif);font-size:.95rem;line-height:1.2;color:var(--navy);margin:.15rem 0}
+.person p{font-family:var(--sans);font-size:.7rem;color:var(--muted);line-height:1.4}
+.person a{font-family:var(--sans);font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);border-bottom:1px solid var(--navy);display:inline-block;margin-top:.35rem}
+.person a:hover{color:var(--crimson);border-color:var(--crimson)}
+
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.tile{position:relative;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--navy);cursor:pointer;background:#ccc}
+.tile svg{width:100%;height:100%;transition:transform .5s}
+.tile:hover svg{transform:scale(1.07)}
+.tile figcaption{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(5,14,32,.85));color:#fff;font-family:var(--sans);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;padding:1rem .5rem .35rem}
+
+/* ---------- RIGHT ---------- */
+.cal-top{display:flex;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;padding:.4rem .6rem}
+.cal-top h4{font-family:var(--serif);font-size:.95rem}
+.cal-top button{background:rgba(255,255,255,.14);border:none;color:#fff;width:24px;height:24px;cursor:pointer}
+.cal-top button:hover{background:var(--crimson)}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.cal-g div{text-align:center;font-family:var(--sans);font-size:.72rem;padding:.38rem 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}
+.cal-g .h{background:var(--paper2);font-size:.6rem;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.cal-g .e{background:var(--paper)}
+.cal-g .w{color:var(--crimson)}
+.cal-g .t{background:var(--crimson);color:#fff;font-weight:700}
+.links li a{display:flex;justify-content:space-between;font-family:var(--sans);font-size:.78rem;font-weight:500;padding:.5rem .2rem;border-bottom:1px dotted var(--muted);color:var(--ink);transition:padding .15s,color .15s}
+.links li a::after{content:'→';color:var(--crimson)}
+.links li a:hover{padding-left:.6rem;color:var(--crimson)}
+.diary{background:var(--navy);color:#fff;text-align:center;padding:1rem;border:3px double var(--gold);margin-top:1.1rem}
+.diary .ic{font-size:1.6rem;color:var(--gold2)}
+.diary h4{font-family:var(--serif);font-size:1.05rem;margin:.2rem 0}
+.diary p{font-family:var(--sans);font-size:.72rem;color:#aebbd6;line-height:1.5;margin-bottom:.7rem}
+.diary a{display:inline-block;background:var(--crimson);color:#fff;font-family:var(--sans);font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:.45rem 1rem}
+.diary a:hover{background:#c0303a}
+.mapcard{display:block;margin-top:1.1rem;border:1px solid var(--navy);background:linear-gradient(135deg,#e7eef9,#cfdcf0);padding:.9rem;text-align:center;font-family:var(--sans)}
+.mapcard b{display:block;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--navy)}
+.mapcard span{font-size:.72rem;color:var(--muted)}
+.mapcard:hover{border-color:var(--crimson)}
+
+/* ---------- FOOTER ---------- */
+.foot{background:#040b1a;color:#8e9cb8;border-top:3px solid var(--gold);margin-top:1.5rem;font-family:var(--sans)}
+.foot-g{max-width:1280px;margin:0 auto;padding:1.6rem 1.25rem;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.3fr;gap:1.5rem}
+.foot h5{font-family:var(--serif);font-size:.85rem;color:var(--gold2);text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid #1d2e52;padding-bottom:.35rem;margin-bottom:.6rem}
+.foot p,.foot li,.foot a{font-size:.72rem;line-height:1.75}
+.foot a:hover{color:var(--gold2)}
+.foot-b{border-top:1px solid #14234a;text-align:center;padding:.7rem 1rem;font-size:.66rem;color:#5d6c8c;letter-spacing:.04em}
+.foot-b b{color:#a9b6d0}
+
+/* ---------- LIGHTBOX ---------- */
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;align-items:center;justify-content:center}
+.lb.open{display:flex}
+.lb-box{width:min(90vw,880px);aspect-ratio:4/3;border:3px solid var(--gold)}
+.lb-box svg{width:100%;height:100%}
+.lb-x{position:absolute;top:1rem;right:1.2rem;background:none;border:1px solid #666;color:#fff;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.lb-x:hover{background:var(--crimson);border-color:var(--crimson)}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:1060px){
+  .page{grid-template-columns:1fr 1fr}
+  .c-main{grid-column:1/-1;order:-1}
+  .foot-g{grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:760px){
+  .page{grid-template-columns:1fr}
+  .body{column-count:1}
+  .numbers{grid-template-columns:1fr 1fr}
+  .num:nth-child(2){border-right:none}
+  .num:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .pull,.people{grid-template-columns:1fr}
+  .gal{grid-template-columns:1fr 1fr}
+  .foot-g{grid-template-columns:1fr 1fr}
+  .burger{display:block}
+  .nav-links{display:none;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:#050e20;border-top:2px solid var(--crimson)}
+  .nav-links.open{display:flex}
+  .sub{position:static;box-shadow:none;border:none;background:#0a1830}
+  .sub a{color:#cfd8ea;border-bottom-color:#1d2e52}
+  .dd.open .sub{display:block}
+  .dd:hover .sub{display:none}
+  .dd.open:hover .sub{display:block}
+  .nav{position:relative}
+}
+@media(max-width:480px){.gal{grid-template-columns:1fr}.foot-g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ INLINE SVG LIBRARY (all demo images live here) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8dc"/><stop offset="1" stop-color="#dcebf8"/></linearGradient>
+    <linearGradient id="gDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a6e"/><stop offset="1" stop-color="#e8b27a"/></linearGradient>
+    <linearGradient id="gGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c9a52"/><stop offset="1" stop-color="#2c6b37"/></linearGradient>
+    <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4f9a"/><stop offset="1" stop-color="#0a2a5e"/></linearGradient>
+  </defs>
+
+  <!-- School emblem -->
+  <symbol id="logo" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="48" fill="#0f2557" stroke="#c9a94a" stroke-width="3"/>
+    <circle cx="50" cy="50" r="40" fill="none" stroke="#c9a94a" stroke-width=".8"/>
+    <g fill="none" stroke="#e3c673" stroke-width="3.2" stroke-linecap="round">
+      <circle cx="50" cy="27" r="5.5"/><path d="M50 33V72M38 42H62M27 60Q50 90 73 60"/>
+      <path d="M27 60l-3 -7M27 60l7 -2M73 60l3 -7M73 60l-7 -2"/>
+    </g>
+  </symbol>
+
+  <!-- Portraits (demo) -->
+  <symbol id="officer" viewBox="0 0 100 120">
+    <rect width="100" height="120" fill="#b9c7de"/>
+    <path d="M6 120Q6 82 50 80Q94 82 94 120Z" fill="#f2f2ee"/>
+    <rect x="12" y="92" width="18" height="5" fill="#c9a94a"/><rect x="70" y="92" width="18" height="5" fill="#c9a94a"/>
+    <circle cx="50" cy="52" r="19" fill="#c79a74"/>
+    <path d="M30 44Q30 22 50 22Q70 22 70 44Q50 38 30 44Z" fill="#f2f2ee"/>
+    <rect x="28" y="40" width="44" height="6" fill="#0f2557"/><circle cx="50" cy="34" r="3.5" fill="#c9a94a"/>
+  </symbol>
+  <symbol id="man" viewBox="0 0 100 120">
+    <rect width="100" height="120" fill="#c9d3e3"/>
+    <path d="M6 120Q6 82 50 80Q94 82 94 120Z" fill="#1f2d4d"/>
+    <path d="M42 82L50 100L58 82Z" fill="#fff"/><path d="M48 90h4l2 22h-8z" fill="#a4262c"/>
+    <circle cx="50" cy="52" r="19" fill="#c79a74"/>
+    <path d="M31 48Q31 30 50 30Q69 30 69 48Q50 40 31 48Z" fill="#2a2018"/>
+  </symbol>
+  <symbol id="woman" viewBox="0 0 100 120">
+    <rect width="100" height="120" fill="#d3d8e6"/>
+    <path d="M6 120Q6 82 50 80Q94 82 94 120Z" fill="#2b3a63"/>
+    <path d="M28 56Q24 24 50 24Q76 24 72 56Q72 86 50 86Q28 86 28 56Z" fill="#e6dccb"/>
+    <circle cx="50" cy="54" r="17" fill="#c79a74"/>
+  </symbol>
+
+  <!-- Gallery scenes (demo) -->
+  <symbol id="s1" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="url(#gSky)"/><rect y="150" width="400" height="150" fill="url(#gGrass)"/>
+    <g fill="#fff" opacity=".7"><rect x="40" y="200" width="320" height="2"/><rect x="60" y="240" width="280" height="2"/></g>
+    <g><path d="M60 60h60v26h-60z" fill="#a4262c"/><path d="M280 50h70v28h-70z" fill="#0f2557"/><rect x="58" y="60" width="2" height="90" fill="#555"/><rect x="278" y="50" width="2" height="100" fill="#555"/></g>
+    <g fill="#e8b4c0"><circle cx="110" cy="190" r="9"/><circle cx="150" cy="200" r="9"/></g><g fill="#f5d36a"><circle cx="250" cy="195" r="9"/><circle cx="300" cy="205" r="9"/></g>
+    <g fill="#fff"><circle cx="90" cy="230" r="7"/><circle cx="130" cy="235" r="7"/><circle cx="170" cy="230" r="7"/><circle cx="210" cy="236" r="7"/><circle cx="250" cy="230" r="7"/><circle cx="290" cy="236" r="7"/></g>
+  </symbol>
+  <symbol id="s2" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="url(#gDusk)"/><rect y="220" width="400" height="80" fill="#1a2a52"/>
+    <rect x="110" y="205" width="180" height="40" fill="#0f2557"/><rect x="110" y="205" width="180" height="6" fill="#c9a94a"/>
+    <path d="M180 120h40v30q0 22-20 22t-20-22z" fill="#e3c673"/><path d="M180 128h-14q0 22 16 24M220 128h14q0 22-16 24" fill="none" stroke="#e3c673" stroke-width="5"/>
+    <rect x="195" y="170" width="10" height="22" fill="#c9a94a"/><rect x="178" y="190" width="44" height="14" fill="#c9a94a"/>
+    <g fill="#fff"><circle cx="60" cy="230" r="9"/><circle cx="90" cy="236" r="9"/><circle cx="310" cy="234" r="9"/><circle cx="340" cy="230" r="9"/></g>
+  </symbol>
+  <symbol id="s3" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="#e9e1cf"/><rect x="60" y="40" width="280" height="110" rx="4" fill="#1f4d3a" stroke="#8a6a3b" stroke-width="6"/>
+    <g stroke="#fff" stroke-width="3" opacity=".8" fill="none"><path d="M90 80h120M90 100h170M90 120h90"/></g>
+    <g fill="#8a6a3b"><rect x="60" y="200" width="70" height="8"/><rect x="165" y="200" width="70" height="8"/><rect x="270" y="200" width="70" height="8"/>
+    <rect x="70" y="208" width="6" height="50"/><rect x="114" y="208" width="6" height="50"/><rect x="175" y="208" width="6" height="50"/><rect x="219" y="208" width="6" height="50"/><rect x="280" y="208" width="6" height="50"/><rect x="324" y="208" width="6" height="50"/></g>
+    <g fill="#0f2557"><circle cx="95" cy="180" r="12"/><circle cx="200" cy="180" r="12"/><circle cx="305" cy="180" r="12"/></g>
+  </symbol>
+  <symbol id="s4" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="url(#gSky)"/><rect y="240" width="400" height="60" fill="url(#gGrass)"/>
+    <rect x="50" y="110" width="300" height="130" fill="#d9c9a6"/><rect x="50" y="100" width="300" height="12" fill="#a4262c"/>
+    <rect x="170" y="70" width="60" height="170" fill="#e6d8b8"/><path d="M165 70L200 40L235 70Z" fill="#0f2557"/>
+    <g fill="#2b4a86"><rect x="70" y="130" width="24" height="30"/><rect x="110" y="130" width="24" height="30"/><rect x="266" y="130" width="24" height="30"/><rect x="306" y="130" width="24" height="30"/>
+    <rect x="70" y="180" width="24" height="30"/><rect x="110" y="180" width="24" height="30"/><rect x="266" y="180" width="24" height="30"/><rect x="306" y="180" width="24" height="30"/></g>
+    <rect x="186" y="190" width="28" height="50" fill="#0f2557"/><rect x="199" y="20" width="2" height="22" fill="#444"/><rect x="201" y="20" width="14" height="9" fill="#a4262c"/>
+  </symbol>
+  <symbol id="s5" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="url(#gSky)"/><rect y="170" width="400" height="130" fill="url(#gGrass)"/>
+    <g fill="#f2f2ee"><rect x="40" y="170" width="14" height="40"/><rect x="70" y="170" width="14" height="40"/><rect x="100" y="170" width="14" height="40"/><rect x="130" y="170" width="14" height="40"/><rect x="160" y="170" width="14" height="40"/><rect x="190" y="170" width="14" height="40"/><rect x="220" y="170" width="14" height="40"/><rect x="250" y="170" width="14" height="40"/><rect x="280" y="170" width="14" height="40"/><rect x="310" y="170" width="14" height="40"/><rect x="340" y="170" width="14" height="40"/></g>
+    <g fill="#0f2557"><rect x="40" y="210" width="14" height="30"/><rect x="70" y="210" width="14" height="30"/><rect x="100" y="210" width="14" height="30"/><rect x="130" y="210" width="14" height="30"/><rect x="160" y="210" width="14" height="30"/><rect x="190" y="210" width="14" height="30"/><rect x="220" y="210" width="14" height="30"/><rect x="250" y="210" width="14" height="30"/><rect x="280" y="210" width="14" height="30"/><rect x="310" y="210" width="14" height="30"/><rect x="340" y="210" width="14" height="30"/></g>
+    <g fill="#c79a74"><circle cx="47" cy="162" r="6"/><circle cx="77" cy="162" r="6"/><circle cx="107" cy="162" r="6"/><circle cx="137" cy="162" r="6"/><circle cx="167" cy="162" r="6"/><circle cx="197" cy="162" r="6"/><circle cx="227" cy="162" r="6"/><circle cx="257" cy="162" r="6"/><circle cx="287" cy="162" r="6"/><circle cx="317" cy="162" r="6"/><circle cx="347" cy="162" r="6"/></g>
+    <rect x="198" y="60" width="2" height="110" fill="#555"/><path d="M200 60h60v34h-60z" fill="#0b6b3a"/><circle cx="226" cy="77" r="9" fill="#a4262c"/>
+  </symbol>
+  <symbol id="s6" viewBox="0 0 400 300">
+    <rect width="400" height="300" fill="#dfe6f1"/><rect y="200" width="400" height="100" fill="#8a6a3b"/>
+    <g><rect x="40" y="110" width="90" height="62" rx="3" fill="#0f2557"/><rect x="48" y="118" width="74" height="46" fill="#5f9bdc"/><rect x="80" y="172" width="10" height="20" fill="#444"/>
+    <rect x="155" y="110" width="90" height="62" rx="3" fill="#0f2557"/><rect x="163" y="118" width="74" height="46" fill="#5f9bdc"/><rect x="195" y="172" width="10" height="20" fill="#444"/>
+    <rect x="270" y="110" width="90" height="62" rx="3" fill="#0f2557"/><rect x="278" y="118" width="74" height="46" fill="#5f9bdc"/><rect x="310" y="172" width="10" height="20" fill="#444"/></g>
+    <g fill="#0f2557"><circle cx="85" cy="240" r="13"/><circle cx="200" cy="240" r="13"/><circle cx="315" cy="240" r="13"/></g>
+  </symbol>
+</svg>
+
+<!-- ============ TOP STRIP ============ -->
+<div class="strip">
+  <div class="wrap">
+    <div><span><b>☎</b>01769714061</span><span><b>✉</b>anchoragedhaka@gmail.com</span></div>
+    <div><span>nascd.edu.bd</span><a href="#" class="btn-login">Login</a></div>
+  </div>
+</div>
+
+<!-- ============ MASTHEAD ============ -->
+<header class="mast">
+  <svg class="mast-ship" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect y="95" width="1200" height="55" fill="url(#gSea)"/>
+    <path d="M0 105Q50 95 100 105T200 105T300 105T400 105T500 105T600 105T700 105T800 105T900 105T1000 105T1100 105T1200 105V150H0Z" fill="#12408a"/>
+    <g fill="#06142e">
+      <path d="M180 100h260l-20 22H205z"/><rect x="250" y="82" width="120" height="18"/><rect x="290" y="66" width="46" height="16"/><rect x="310" y="48" width="3" height="18"/>
+      <path d="M760 100h330l-24 22H786z"/><rect x="840" y="80" width="150" height="20"/><rect x="890" y="62" width="52" height="18"/><rect x="914" y="40" width="3" height="22"/>
+    </g>
+  </svg>
+  <div class="wrap">
+    <svg class="mast-logo"><use href="#logo" width="92" height="92"/></svg>
+    <div class="mast-kicker">Administered by Bangladesh Navy</div>
+    <h1><span class="l1">Navy Anchorage</span><span class="l2">School and College Dhaka</span></h1>
+    <div class="mast-rule">◆</div>
+    <p class="mast-info"><b>EIIN 138368</b> &nbsp;·&nbsp; Class I – XII &nbsp;·&nbsp; Khilkhet Naval Area, Namapara, Khilkhet, Dhaka-1229</p>
+  </div>
+</header>
+
+<!-- ============ GAZETTE BAR ============ -->
+<div class="gbar"><div class="wrap">
+  <span id="today">Dhaka</span>
+  <span><b>Learning For Life</b></span>
+  <span>Official Website</span>
+</div></div>
+
+<!-- ============ NAV ============ -->
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <button class="burger" id="burger">☰ Menu</button>
+    <ul class="nav-links" id="links">
+      <li><a href="index.html" class="on">Home</a></li>
+      <li class="dd"><a href="#">At a Glance</a>
+        <ul class="sub"><li><a href="about.html">About NASCD</a></li><li><a href="why-nascd.html">Why Study Here</a></li><li><a href="achievements.html">Achievements</a></li><li><a href="news-events.html">News &amp; Events</a></li></ul></li>
+      <li class="dd"><a href="#">Administration</a>
+        <ul class="sub"><li><a href="governing-body.html">Governing Body</a></li><li><a href="leadership-message.html">Chairman &amp; Principal</a></li><li><a href="faculty.html">Our Faculty</a></li><li><a href="staff.html">Staff Information</a></li></ul></li>
+      <li><a href="admission.html">Admission</a></li>
+      <li class="dd"><a href="#">Academic</a>
+        <ul class="sub"><li><a href="academic-calendar.html">Academic Calendar</a></li><li><a href="class-routine.html">Class Routine</a></li><li><a href="syllabus.html">Syllabus</a></li><li><a href="nctb-books.html">NCTB Books</a></li><li><a href="exam-results.html">Exam Results</a></li></ul></li>
+      <li><a href="notices.html">Notices</a></li>
+      <li class="dd"><a href="#">Gallery</a>
+        <ul class="sub"><li><a href="gallery-photos.html">Photos</a></li><li><a href="gallery-videos.html">Videos</a></li><li><a href="magazine.html">Magazine</a></li></ul></li>
+      <li><a href="contact.html">Contact Us</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============ TICKER ============ -->
+<div class="tick">
+  <div class="tick-l">Latest Notices</div>
+  <div class="tick-w"><div class="tick-t" id="tk">
+    <a href="#">Admission Test 2025 – Notice for Written Exam</a>
+    <a href="#">Final Result of Play Group Admission 2026</a>
+    <a href="#">Job Circular 2025</a>
+    <a href="#">Schedule for Play Group Preliminary Interview 2026</a>
+    <a href="#">Result of Preliminary Interview of Playgroup Admission</a>
+  </div></div>
+</div>
+
+<!-- ============ 3-COLUMN PAGE ============ -->
+<main class="page">
+
+  <!-- LEFT : CLASSIFIEDS -->
+  <aside class="col c-left">
+    <h2 class="col-h">Notices<small>Official Notices</small></h2>
+    <div class="cls"><time>27 Nov</time><p>Job Circular – 2025</p><a href="#">View Notice</a></div>
+    <div class="cls"><time>16 Nov</time><p>Final Result of Play Group Admission 2026</p><a href="#">View Notice</a></div>
+    <div class="cls"><time>10 Nov</time><p>Result of Preliminary Interview of Playgroup Admission</p><a href="#">View Notice</a></div>
+    <div class="cls"><time>05 Nov</time><p>Schedule for Play Group Preliminary Interview-2026</p><a href="#">View Notice</a></div>
+    <div class="cls"><time>01 Nov</time><p>Admission Test 2025 – Notice for Written Exam</p><a href="#">View Notice</a></div>
+    <a href="notices.html" class="more">All Notices</a>
+
+    <div class="sidebox">
+      <h4>Admission</h4>
+      <p>Circulars, forms, results and admit cards.</p>
+      <a href="admission.html" class="more" style="margin-top:0">Visit Admission</a>
+    </div>
+  </aside>
+
+  <!-- CENTER : EDITORIAL -->
+  <section class="col c-main">
+    <h2 class="lead-h">Welcome to Navy Anchorage School and College Dhaka</h2>
+    <p class="lead-sub">Discipline · Integrity · Patriotism</p>
+
+    <div class="body">
+      <p>On behalf of the entire NASCD family, we extend a heartfelt welcome to our official website. <strong>Navy Anchorage School and College</strong>, situated within the serene and secure <strong>Khilkhet Naval Area</strong>, stands as a premier educational institution administered by the <strong>Bangladesh Navy</strong>.</p>
+      <p>Since our inception, we have been committed to providing a holistic education that harmonizes academic excellence with the core values of discipline, integrity, and patriotism — values intrinsic to our naval heritage. Our mission is to nurture not just scholars, but well-rounded individuals equipped with the knowledge, skills, and character to thrive in an ever-evolving world.</p>
+      <p>We believe in fostering a vibrant learning community where every student is encouraged to explore their potential, think critically, and develop a sense of social responsibility. We invite you to explore and discover what makes NASCD a unique and inspiring place for young minds to grow.</p>
+      <p>Thank you for your interest in our institution.</p>
+    </div>
+
+    <!-- placeholder figures: replace with real numbers -->
+    <div class="numbers">
+      <div class="num"><strong>5,000+</strong><span>Students</span></div>
+      <div class="num"><strong>200+</strong><span>Teachers</span></div>
+      <div class="num"><strong>47</strong><span>Sections</span></div>
+      <div class="num"><strong>30+</strong><span>Years</span></div>
+    </div>
+
+    <div class="pull">
+      <div class="pq"><h4>Our Mission</h4><p>To provide a comprehensive and innovative education that fosters intellectual growth, ethical integrity, physical well-being, and patriotic values, empowering students to excel globally while remaining rooted in their cultural heritage.</p></div>
+      <div class="pq"><h4>Our Vision</h4><p>To be recognized nationally as a center of excellence that produces capable, disciplined, and socially responsible citizens who are prepared to lead and contribute meaningfully to society.</p></div>
+    </div>
+
+    <div class="rule">◆</div>
+    <h2 class="col-h">Administration<small>Messages from Our Leaders</small></h2>
+    <div class="people">
+      <div class="person"><svg viewBox="0 0 100 120"><use href="#officer" width="100" height="120"/></svg>
+        <div><div class="r">Chairman</div><h4>Rear Admiral Abdullah-Al-Maksus</h4><p>NUP, ndc, psc<br/>Navy Anchorage School and College Dhaka</p><a href="leadership-message.html">Read Message</a></div></div>
+      <div class="person"><svg viewBox="0 0 100 120"><use href="#officer" width="100" height="120"/></svg>
+        <div><div class="r">Principal</div><h4>Captain Zahid Hossain</h4><p>(Edn), PhD, BN<br/>Navy Anchorage School and College Dhaka</p><a href="leadership-message.html">Read Message</a></div></div>
+      <div class="person"><svg viewBox="0 0 100 120"><use href="#woman" width="100" height="120"/></svg>
+        <div><div class="r">VP (Academic)</div><h4>Sabina Yasmin</h4><p>Vice Principal (Academic)<br/>Navy Anchorage School and College Dhaka</p><a href="leadership-message.html">Read Message</a></div></div>
+      <div class="person"><svg viewBox="0 0 100 120"><use href="#man" width="100" height="120"/></svg>
+        <div><div class="r">VP (Admin)</div><h4>Ratan Chandr Dab Nath</h4><p>Vice Principal (Admin)<br/>Navy Anchorage School and College Dhaka</p><a href="leadership-message.html">Read Message</a></div></div>
+    </div>
+
+    <div class="rule">◆</div>
+    <h2 class="col-h">About Us<small>Who We Are</small></h2>
+    <div class="body">
+      <p><strong>Navy Anchorage School and College (NASCD)</strong> is more than an institution; it is a mission to cultivate future leaders. Administered by the Bangladesh Navy, NASCD is a premier educational establishment located in the Khilkhet Naval Area.</p>
+      <p>We provide quality education from primary to higher secondary levels, blending academic rigor with the timeless values of discipline and service — from Class I through Class XII.</p>
+    </div>
+
+    <div class="rule">◆</div>
+    <h2 class="col-h">Moments We Cherish<small>Captured memories from our journey</small></h2>
+    <div class="gal" id="gal">
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s1" width="400" height="300"/></svg><figcaption>Annual Sports</figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s2" width="400" height="300"/></svg><figcaption>Prize Giving</figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s3" width="400" height="300"/></svg><figcaption>Classroom</figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s4" width="400" height="300"/></svg><figcaption>Our Campus</figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s5" width="400" height="300"/></svg><figcaption>Parade</figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><use href="#s6" width="400" height="300"/></svg><figcaption>Computer Lab</figcaption></figure>
+    </div>
+    <a href="gallery-photos.html" class="more" style="max-width:260px;margin:.9rem auto 0">See More Photos</a>
+  </section>
+
+  <!-- RIGHT : CALENDAR & LINKS -->
+  <aside class="col c-right">
+    <h2 class="col-h">Session Calendar<small>At a glance</small></h2>
+    <div class="cal-top"><button id="cp">‹</button><h4 id="ct"></h4><button id="cn">›</button></div>
+    <div class="cal-g" id="cg"></div>
+
+    <h2 class="col-h" style="margin-top:1.2rem">Important Links</h2>
+    <ul class="links">
+      <li><a href="#">Education Board</a></li>
+      <li><a href="#">Ministry of Education</a></li>
+      <li><a href="#">Banbeis</a></li>
+      <li><a href="#">NCTB</a></li>
+      <li><a href="#">BISCTG</a></li>
+      <li><a href="#">DSHE</a></li>
+    </ul>
+
+    <div class="diary">
+      <div class="ic">❖</div>
+      <h4>EduView Diary Portal</h4>
+      <p>Track daily lessons and homework in real time through our digital diary system.</p>
+      <a href="#">Open Diary</a>
+    </div>
+
+    <a class="mapcard" href="https://www.google.com/maps/search/?api=1&query=Navy+Anchorage+School+and+College+Dhaka" target="_blank" rel="noopener">
+      <b>◉ Find Us on Map</b><span>Khilkhet Naval Area, Dhaka-1229</span>
+    </a>
+  </aside>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="foot">
+  <div class="foot-g">
+    <div>
+      <h5>NASCD</h5>
+      <p>A premier educational institution administered by the Bangladesh Navy, committed to academic excellence, discipline and national values.</p>
+    </div>
+    <div>
+      <h5>At a Glance</h5>
+      <ul><li><a href="about.html">About NASCD</a></li><li><a href="why-nascd.html">Why Study Here</a></li><li><a href="achievements.html">Achievements</a></li><li><a href="news-events.html">News &amp; Events</a></li></ul>
+    </div>
+    <div>
+      <h5>Administration</h5>
+      <ul><li><a href="governing-body.html">Governing Body</a></li><li><a href="leadership-message.html">Chairman &amp; Principal</a></li><li><a href="faculty.html">Our Faculty</a></li><li><a href="staff.html">Staff</a></li></ul>
+    </div>
+    <div>
+      <h5>Academic</h5>
+      <ul><li><a href="academic-calendar.html">Calendar</a></li><li><a href="class-routine.html">Class Routine</a></li><li><a href="syllabus.html">Syllabus</a></li><li><a href="exam-results.html">Results</a></li></ul>
+    </div>
+    <div>
+      <h5>Contact</h5>
+      <p>☎ 01769714061<br/>✉ anchoragedhaka@gmail.com<br/>Khilkhet Naval Area, Namapara, Khilkhet, Dhaka-1229</p>
+    </div>
+  </div>
+  <div class="foot-b">
+    Today <b>53</b> &nbsp;·&nbsp; Weekly <b>2,353</b> &nbsp;·&nbsp; Monthly <b>3,065</b> &nbsp;·&nbsp; Yearly <b>30,521</b> &nbsp;·&nbsp; Grand Total <b>35,992</b><br/>
+    © Navy Anchorage School and College Dhaka · EIIN 138368 · Powered by EduView System
+  </div>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lb" id="lb"><button class="lb-x" id="lbx">✕</button><div class="lb-box" id="lbb"></div></div>
+
+<script>
+// Date line (newspaper style)
+document.getElementById('today').textContent='Dhaka · '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// Ticker: duplicate for seamless loop
+const tk=document.getElementById('tk'); tk.innerHTML+=tk.innerHTML;
+
+// Mobile menu
+const links=document.getElementById('links');
+document.getElementById('burger').onclick=()=>links.classList.toggle('open');
+document.querySelectorAll('.dd>a').forEach(a=>a.addEventListener('click',e=>{
+  if(innerWidth<=760){e.preventDefault();a.parentElement.classList.toggle('open')}
+}));
+
+// Calendar
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const D=['Su','Mo','Tu','We','Th','Fr','Sa'];
+let d0=new Date(),cy=d0.getFullYear(),cm=d0.getMonth();
+function cal(){
+  const f=new Date(cy,cm,1).getDay(),n=new Date(cy,cm+1,0).getDate(),t=new Date();
+  document.getElementById('ct').textContent=M[cm]+' '+cy;
+  let h=D.map(x=>`<div class="h">${x}</div>`).join('');
+  for(let i=0;i<f;i++)h+='<div class="e"></div>';
+  for(let d=1;d<=n;d++){
+    const w=(f+d-1)%7, isT=d===t.getDate()&&cm===t.getMonth()&&cy===t.getFullYear();
+    h+=`<div class="${isT?'t':''} ${(w===0||w===6)?'w':''}">${d}</div>`;
+  }
+  document.getElementById('cg').innerHTML=h;
+}
+document.getElementById('cp').onclick=()=>{cm--;if(cm<0){cm=11;cy--}cal()};
+document.getElementById('cn').onclick=()=>{cm++;if(cm>11){cm=0;cy++}cal()};
+cal();
+
+// Lightbox (clones the inline SVG, so no image files needed)
+const lb=document.getElementById('lb'),lbb=document.getElementById('lbb');
+document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
+  lbb.innerHTML=''; lbb.appendChild(t.querySelector('svg').cloneNode(true));
+  lb.classList.add('open'); document.body.style.overflow='hidden';
+}));
+const close=()=>{lb.classList.remove('open');document.body.style.overflow=''};
+document.getElementById('lbx').onclick=close;
+lb.addEventListener('click',e=>{if(e.target===lb)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+</script>
+</body>
+</html>

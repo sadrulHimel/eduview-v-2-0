@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Leave Policy</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner">
+  <button class="btn-secondary" style="margin-bottom:12px" onclick="location.href='settings.html'">← Settings</button>
+  <div class="sec-title">Leave types &amp; yearly entitlement</div>
+  <div id="typeList"><div class="hint-text">Loading...</div></div>
+  <button class="btn-primary full" style="margin-top:6px" onclick="saveAll()">💾 Save changes</button>
+  <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="addStandard()">+ Add the school's standard leave types</button>
+
+  <div class="sec-title" style="margin-top:22px">Add a leave type</div>
+  <div class="card">
+    <div class="field"><label>Name</label><input type="text" id="tName" placeholder="e.g. Maternity Leave"></div>
+    <button class="btn-secondary" style="width:100%" onclick="addType()">+ Add leave type</button>
+    <div class="hint-text" style="margin-top:8px">New types count in working days. Friday and Saturday are never counted.</div>
+  </div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script>
+var ctx, TYPES = [];
+var DEFAULTS = [
+  {id:'casual', name:'Casual Leave', kind:'days', order:1},
+  {id:'medical', name:'Medical Leave', kind:'days', order:2},
+  {id:'early', name:'Early Leave', kind:'early', drawsFrom:'casual', convertEvery:3, order:3},
+  {id:'short', name:'Short Leave', kind:'short', order:4}
+];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+EV.init({page:'settings', allowed:['superadmin'], ready:function(c){ ctx = c; load(); }});
+
+function load(){
+  ctx.get('leaveTypes').then(function(a){
+    if (!a.length){
+      var b = ctx.db.batch();
+      DEFAULTS.forEach(function(d){
+        var x = {name:d.name, kind:d.kind, active:true, order:d.order}; if (d.drawsFrom) x.drawsFrom = d.drawsFrom; if (d.convertEvery) x.convertEvery = d.convertEvery;
+        b.set(ctx.school.collection('leaveTypes').doc(d.id), x);
+      });
+      return b.commit().then(load);
+    }
+    TYPES = a.sort(function(x, y){ return (x.order || 99) - (y.order || 99); });
+    render();
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function render(){
+  $('typeList').innerHTML = TYPES.map(function(t, i){
+    var body;
+       if (t.kind === 'days' || t.kind === 'half') body = '<div class="field" style="margin:0"><label>Yearly entitlement (working days)</label><input type="number" min="0" max="366" step="1" id="ent-' + i + '" value="' + (t.entitlement == null ? '' : t.entitlement) + '" placeholder="0 = no limit set"></div>';
+    else if (t.kind === 'early') body = '<div class="field" style="margin:0"><label>Approved Early Leaves that equal 1 day</label><input type="number" min="1" max="20" step="1" id="every-' + i + '" value="' + (t.convertEvery || 3) + '"></div>' +
+      '<div class="hint-text" style="margin-top:8px">Every complete group takes 1 day off the Casual Leave balance. Pending and rejected Early Leaves are never counted.</div>';
+    else body = '<div class="hint-text">Recorded in history. It does not use any leave balance.</div>';
+    return '<div class="settings-section' + (t.active === false ? ' dim' : '') + '"><div class="settings-section-title" style="justify-content:space-between"><span>' + esc(t.name) + '</span>' +
+      '<button class="btn-sm" onclick="toggle(' + i + ')">' + (t.active === false ? 'Turn on' : 'Turn off') + '</button></div>' + body + '</div>';
+  }).join('');
+}
+function saveAll(){
+  var ops = [];
+  for (var i = 0; i < TYPES.length; i++){
+    var t = TYPES[i], upd = null;
+    if (t.kind === 'days' || t.kind === 'half'){
+    var v = $('ent-' + i).value; var n = v === '' ? 0 : Number(v);
+      if (isNaN(n) || n < 0 || n > 366) return EV.toast('Entitlement for ' + t.name + ' must be 0 to 366', 'error');
+      upd = {entitlement: n};
+    } else if (t.kind === 'early'){
+      var e = Number($('every-' + i).value);
+      if (!e || e < 1 || e > 20 || Math.floor(e) !== e) return EV.toast('Early Leaves per day must be a whole number from 1 to 20', 'error');
+      upd = {convertEvery: e};
+    }
+    if (upd) (function(id, u){ ops.push(function(b){ b.update(ctx.school.collection('leaveTypes').doc(id), u); }); })(t.id, upd);
+  }
+  EV.runBatches(ops).then(function(){ EV.toast('Saved', 'success'); load(); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function addStandard(){
+  var STD = [
+    {id:'casual', order:1}, {id:'early', order:2}, {id:'medical', order:3},
+    {id:'maternity', name:'Maternity Leave', kind:'days', order:4},
+    {id:'educational', name:'Educational Leave', kind:'days', order:5},
+    {id:'extra-ordinary', name:'Extra Ordinary Leave', kind:'days', order:6},
+    {id:'on-duty', name:'On Duty Leave', kind:'days', order:7},
+    {id:'hajj-omrah', name:'Hajj/ Omrah Leave', kind:'days', order:8},
+    {id:'half-day', name:'Half Day Leave', kind:'half', order:9}
+  ];
+  var have = {}; TYPES.forEach(function(t){ have[t.id] = 1; });
+  var ops = [];
+  STD.forEach(function(s){
+    var ref = ctx.school.collection('leaveTypes').doc(s.id);
+    if (have[s.id]) ops.push(function(b){ b.update(ref, {order: s.order}); });
+    else if (s.name) ops.push(function(b){ b.set(ref, {name: s.name, kind: s.kind, active: true, order: s.order, entitlement: 0}); });
+  });
+  if (have['short']) ops.push(function(b){ b.update(ctx.school.collection('leaveTypes').doc('short'), {active: false, order: 10}); });
+  EV.runBatches(ops).then(function(){ EV.toast('Standard leave types added', 'success'); load(); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function toggle(i){
+  var t = TYPES[i];
+  ctx.school.collection('leaveTypes').doc(t.id).update({active: t.active === false}).then(function(){ EV.toast('Saved', 'success'); load(); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function addType(){
+  var name = $('tName').value.trim(); if (!name) return EV.toast('Enter a name', 'error');
+  if (TYPES.some(function(x){ return (x.name || '').toLowerCase() === name.toLowerCase(); })) return EV.toast('That type already exists', 'error');
+  var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!id || TYPES.some(function(x){ return x.id === id; })) id = 'type-' + Date.now();
+  ctx.school.collection('leaveTypes').doc(id).set({name: name, kind: 'days', active: true, order: TYPES.length + 1, entitlement: 0})
+    .then(function(){ $('tName').value = ''; EV.toast('Leave type added', 'success'); load(); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+</script>
+</body></html>

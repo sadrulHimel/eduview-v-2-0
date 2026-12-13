@@ -1,150 +1,492 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EduView Teacher</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
-.wrap{width:100%;max-width:480px;padding:16px}
-h1{color:#1a237e;margin:8px 0;font-size:22px}
-h3{margin:0 0 10px;color:#1a237e}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
-input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px;background:#fff}
-textarea{min-height:90px;resize:vertical}
-label{font-size:13px;color:#555;display:block;margin-bottom:4px}
-button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
-button.gray{background:#757575}button.red{background:#c62828}
-button.sm{padding:5px 10px;font-size:13px;margin:6px 6px 0 0}
-.row{display:flex;justify-content:space-between;align-items:center}
-.item{border-top:1px solid #eee;padding:10px 0;font-size:14px}
-.item .t{font-weight:600}.item .d{color:#555;white-space:pre-wrap}
-a{color:#1a237e;font-weight:600;font-size:14px}
-#msg{min-height:20px;font-weight:600}.ok{color:#2e7d32}.bad{color:#c62828}
-</style></head><body>
-<div class="wrap">
-  <div class="row"><h1 id="hi">Teacher</h1><span><a id="switchLink" href="login.html" style="display:none">Switch role</a> <button class="gray sm" id="outBtn">Sign out</button></span></div>
-  <div id="msg"></div>
-  <div id="offBox" class="card" style="display:none">The Digital Diary is currently turned off for this school.</div>
-  <div id="leaveBox"></div>
-  <div id="main" style="display:none">
-    <div class="card">
-      <h3>Write diary</h3>
-      <label>Class / Section / Subject</label>
-      <select id="sel"></select>
-      <label>Date</label>
-      <input type="date" id="date">
-      <label>Classwork</label>
-      <textarea id="cw" placeholder="What was taught today"></textarea>
-      <label>Homework</label>
-      <textarea id="hw" placeholder="Homework given"></textarea>
-      <button id="saveBtn">Save</button>
-      <button class="red" id="delBtn" style="display:none">Delete</button>
-      <p id="status" style="font-size:13px;color:#777"></p>
-    </div>
-    <div class="card"><h3>Recent entries</h3><div id="recent">Loading...</div></div>
-  </div>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+
+<div class="date-tab-bar" id="dateTabBar"></div>
+<div class="section-bar" id="sectionBar" style="display:none">
+  <div class="section-bar-label">My Classes</div>
+  <div class="section-btns" id="sectionBtns"></div>
 </div>
+
+<div class="page active" id="page-home"><div class="page-inner" style="padding-bottom:24px"><div id="subjectCards"></div></div></div>
+
+<div class="page" id="page-history"><div class="page-inner">
+  <div class="sec-title">Past Diary Entries</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><div class="flabel">From</div><input type="date" id="hFrom" class="filter-date"></div>
+      <div><div class="flabel">To</div><input type="date" id="hTo" class="filter-date"></div>
+    </div>
+    <div style="margin-bottom:10px"><div class="flabel">Subject</div>
+      <select class="filter-select" id="hSubject"><option value="">All Subjects</option></select></div>
+    <button class="btn-primary full" onclick="loadHistory()">🔍 Search</button>
+    <button class="btn-csv" onclick="downloadCSV()">⬇️ Download CSV</button>
+  </div>
+  <div id="historyList"><div class="empty"><div class="empty-icon">📓</div><div class="empty-text">Select filters and press Search</div></div></div>
+</div></div>
+
+<div class="page" id="page-leave"><div class="page-inner">
+  <div class="sec-title">My Leave Summary</div><div id="leaveSummary"></div>
+  <div class="sec-title">Apply for leave</div><div class="legacy" id="leaveBox"></div>
+</div></div>
+
+<div class="page" id="page-profile"><div class="page-inner" style="padding-top:8px">
+  <div class="settings-section">
+    <div class="profile-avatar" id="profileAvatar">?</div>
+    <div class="profile-name" id="profileName">Loading...</div>
+    <div class="profile-email" id="profileEmail"></div>
+    <div style="height:1px;background:var(--border);margin:14px 0"></div>
+    <div class="streak-box"><div style="font-size:28px">🔥</div><div><div class="streak-val" id="streakCount">0</div><div class="streak-lbl">Day streak</div></div></div>
+    <div class="week-bar-wrap">
+      <div class="week-bar-label">This week's submissions</div>
+      <div class="week-bar-track"><div class="week-bar-fill" id="weekBarFill" style="width:0%"></div></div>
+      <div class="week-bar-count" id="weekBarCount">0 entries this week</div>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="card-head"><div class="settings-section-title" style="margin-bottom:0">🪪 My Details</div>
+      <button class="btn-sm" onclick="openProfileEdit()">✎ Edit</button></div>
+    <div id="profileDetails"></div>
+  </div>
+  <div class="settings-section"><div class="settings-section-title">📚 Assigned Subjects</div><div id="profileSubjects"></div></div>
+  <div class="settings-section"><div class="settings-section-title">🔒 Change Password</div>
+    <div class="field"><label>Current Password</label><input type="password" id="curPw" placeholder="Your current password"></div>
+    <div class="field"><label>New Password</label><input type="password" id="newPw" placeholder="Min 6 characters"></div>
+    <div class="field"><label>Confirm New Password</label><input type="password" id="conPw" placeholder="Repeat new password"></div>
+    <button class="btn-primary full" onclick="changePassword()">🔒 Update Password</button></div>
+  <div class="settings-section">
+    <button class="btn-primary full" style="background:#ffebee;color:var(--error);box-shadow:none" onclick="logout()">🚪 Sign Out</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modalEdit"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="modalEditTitle">Edit Entry</div><div class="modal-sub" id="modalEditSub"></div>
+  <div style="margin-bottom:14px"><div class="diary-label cw">📖 Classwork</div>
+    <textarea class="diary-textarea" id="editCw" rows="3" placeholder="Classwork..."></textarea></div>
+  <div><div class="diary-label hw">📝 Homework</div>
+    <textarea class="diary-textarea" id="editHw" rows="3" placeholder="Homework (leave blank if none)..." style="border-color:#ffe0cc;background:#fff8f0"></textarea></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalEdit')">Cancel</button>
+  <button class="btn-primary" onclick="saveEdit()">Save</button></div></div></div>
+<div class="modal-overlay" id="modalProfile"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title">Edit My Details</div>
+  <div id="pfBody"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalProfile')">Cancel</button>
+  <button class="btn-primary" id="pfSave" onclick="saveProfileDetails()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="modalNoClass"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title">Class Not Held</div><div class="modal-sub" id="modalNoClassSub"></div>
+  <div class="field"><label>Reason</label><select id="noClassReason">
+    <option value="Holiday">Holiday</option><option value="Exam Day">Exam Day</option><option value="Teacher Absent">Teacher Absent</option>
+    <option value="School Event">School Event</option><option value="Other">Other</option></select></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalNoClass')">Cancel</button>
+  <button class="btn-primary" style="background:var(--error);box-shadow:none" onclick="saveNoClass()">Confirm</button></div></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="log.js"></script>
 <script src="leave.js"></script>
+<script src="leave-calc.js"></script>
+<script src="leave-summary.js"></script>
 <script>
-firebase.initializeApp(FIREBASE_CONFIG);
-var auth = firebase.auth(), db = firebase.firestore();
-var school = db.collection('schools').doc(SCHOOL_ID);
-var me, staff, A = [];
+var ctx, mine = [], sections = [], selDate, selSection = null, dateEntries = {}, histData = [];
+var editingId = null, noClassId = null, timers = {}, last7 = [], diaryOn = true, curPage = 'home';
 function $(id){ return document.getElementById(id); }
-function say(t, ok){ var m=$('msg'); m.textContent=t||''; m.className = ok?'ok':'bad'; }
-function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
-function key(){ return $('sel').value + '_' + $('date').value; }
-$('outBtn').onclick = function(){ auth.signOut(); };
+function esc(s){ return EV.esc(s); }
+function toast(m, t){ EV.toast(m, t); }
+function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fmtTime(ts){ return (ts && ts.toDate) ? ts.toDate().toLocaleString('en-US', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''; }
+function emptyHtml(icon, text){ return '<div class="empty"><div class="empty-icon">' + icon + '</div><div class="empty-text">' + text + '</div></div>'; }
+function find(id){ return mine.filter(function(a){ return a.id === id; })[0]; }
 
-auth.onAuthStateChanged(function(user){
-  if (!user) { location.href='login.html'; return; }
-  school.collection('staff').doc(user.uid).get().then(function(d){
-    var s = d.exists ? d.data() : null;
-    if (!s || s.active!==true || s.roles.indexOf('teacher')<0) { location.href='login.html'; return; }
-    me = user; staff = s;
-    $('hi').textContent = s.name;
-    if (s.roles.length > 1) $('switchLink').style.display = 'inline';
-        initLeaveApply('leaveBox', user, s, 'teacher');
-    return school.get().then(function(sd){
-      var f = (sd.data() || {}).features || {};
-      if (f.diary === false) { $('offBox').style.display='block'; return; }
-      $('main').style.display='block';
-      $('date').value = today();
-      loadAssignments();
-    });
-  }).catch(function(){ location.href='login.html'; });
-});
+EV.init({page:'home', allowed:['teacher'], nav:[
+  {k:'home', icon:'🏠', label:'Home', fn:function(){ showPage('home'); }},
+  {k:'history', icon:'📓', label:'History', fn:function(){ showPage('history'); }},
+  {k:'leave', icon:'🏖️', label:'Leave', fn:function(){ showPage('leave'); }},
+  {k:'profile', icon:'👤', label:'Profile', fn:function(){ showPage('profile'); }}
+], ready:function(c){ ctx = c; start(); }});
 
-function loadAssignments(){
-  school.collection('assignments').where('teacherUid','==',me.uid).get().then(function(snap){
-    A = []; snap.forEach(function(d){ var x=d.data(); x.id=d.id; A.push(x); });
-    A.sort(function(a,b){ return (a.className+a.sectionName+a.subjectName).localeCompare(b.className+b.sectionName+b.subjectName, undefined, {numeric:true}); });
-    var sel = $('sel'); sel.textContent='';
-    if (!A.length) { var o=document.createElement('option'); o.value=''; o.textContent='No classes assigned to you yet'; sel.appendChild(o); }
-    A.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.className+' '+x.sectionName+' - '+x.subjectName; sel.appendChild(o); });
-    loadEntry(); loadRecent();
-  }).catch(function(e){ say('Error: '+e.code); });
+function showPage(name){
+  curPage = name;
+  ['home','history','leave','profile'].forEach(function(p){ $('page-' + p).classList.toggle('active', p === name); });
+  $('dateTabBar').style.display = (name === 'home' && diaryOn) ? 'flex' : 'none';
+  $('sectionBar').style.display = (name === 'home' && sections.length) ? 'block' : 'none';
+  EV.setNav(name); window.scrollTo(0, 0);
 }
 
-function loadEntry(){
-  $('cw').value=''; $('hw').value=''; $('delBtn').style.display='none'; $('status').textContent='';
-  if (!$('sel').value || !$('date').value) return;
-  school.collection('diary').doc(key()).get().then(function(d){
-    if (d.exists) {
-      $('cw').value = d.data().classwork || ''; $('hw').value = d.data().homework || '';
-      $('delBtn').style.display = 'inline-block'; $('status').textContent = 'Editing a saved entry.';
-    } else { $('status').textContent = 'New entry.'; }
-  }).catch(function(e){ say('Error: '+e.code); });
+function start(){
+  var f = ctx.schoolDoc.features || {};
+  diaryOn = f.diary !== false;
+  for (var i = 0; i < 7; i++){ var d = new Date(); d.setDate(d.getDate() - i); last7.push(iso(d)); }
+  selDate = last7[0];
+  renderProfile();
+  if (f.leave !== false){ initLeaveApply('leaveBox', ctx.user, ctx.staff, 'teacher'); initLeaveSummary('leaveSummary', ctx); }
+  else $('leaveBox').innerHTML = '<div class="card">Leave Management is turned off.</div>';
+  if (!diaryOn){
+    $('dateTabBar').style.display = 'none';
+    $('subjectCards').innerHTML = emptyHtml('📓', 'The Digital Diary is turned off for this school');
+    return;
+  }
+  buildDateTabs();
+  $('subjectCards').innerHTML = emptyHtml('⏳', 'Loading...');
+  ctx.school.collection('assignments').where('teacherUid', '==', ctx.user.uid).get().then(function(snap){
+    mine = []; snap.forEach(function(d){ var x = d.data(); x.id = d.id; mine.push(x); });
+    mine.sort(function(a, b){ return (a.className + a.sectionName + a.subjectName).localeCompare(b.className + b.sectionName + b.subjectName, undefined, {numeric:true}); });
+    buildSectionButtons(); populateHistoryFilter(); renderProfile(); loadProfileStats();
+  }).catch(function(e){ toast('Error: ' + e.code, 'error'); });
 }
-$('sel').onchange = loadEntry; $('date').onchange = loadEntry;
 
-$('saveBtn').onclick = function(){
-  var a = A.filter(function(x){ return x.id===$('sel').value; })[0];
-  var cw = $('cw').value.trim(), hw = $('hw').value.trim();
-  if (!a || !$('date').value) return say('Choose a class and a date.');
-  if (!cw && !hw) return say('Write classwork or homework first.');
-  $('saveBtn').disabled = true;
-  school.collection('diary').doc(key()).set({
-    teacherUid: me.uid, teacherName: staff.name, assignmentId: a.id,
-    classId: a.classId, className: a.className, sectionId: a.sectionId, sectionName: a.sectionName,
-    subjectId: a.subjectId, subjectName: a.subjectName,
-    date: $('date').value, classwork: cw, homework: hw,
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }).then(function(){ say('Saved.', true); loadEntry(); loadRecent(); })
-    .catch(function(e){ say('Error: '+e.code); })
-    .then(function(){ $('saveBtn').disabled = false; });
-};
-$('delBtn').onclick = function(){
-  if (!confirm('Delete this entry?')) return;
-  school.collection('diary').doc(key()).delete().then(function(){ say('Deleted.', true); loadEntry(); loadRecent(); })
-    .catch(function(e){ say('Error: '+e.code); });
-};
-
-function loadRecent(){
-  school.collection('diary').where('teacherUid','==',me.uid).get().then(function(snap){
-    var E=[]; snap.forEach(function(d){ var x=d.data(); x.id=d.id; E.push(x); });
-    E.sort(function(a,b){ return b.date.localeCompare(a.date); });
-    var box=$('recent'); box.textContent='';
-    if (!E.length) { box.textContent='No entries yet.'; return; }
-    E.slice(0,15).forEach(function(x){
-      var div=document.createElement('div'); div.className='item';
-      var t=document.createElement('div'); t.className='t'; t.textContent=x.date+' | '+x.className+' '+x.sectionName+' | '+x.subjectName; div.appendChild(t);
-      var d=document.createElement('div'); d.className='d';
-      d.textContent=(x.classwork?'Classwork: '+x.classwork:'')+(x.classwork&&x.homework?'\n':'')+(x.homework?'Homework: '+x.homework:''); div.appendChild(d);
-      var b=document.createElement('button'); b.className='sm gray'; b.textContent='Edit';
-      b.onclick=function(){
-        if (!A.some(function(a){return a.id===x.assignmentId;})) return say('That assignment no longer exists.');
-        $('sel').value=x.assignmentId; $('date').value=x.date; loadEntry(); window.scrollTo(0,0);
-      };
-      div.appendChild(b); box.appendChild(div);
-    });
-  }).catch(function(e){ say('Error: '+e.code); });
+/* ---- date tabs and class buttons ---- */
+function buildDateTabs(){
+  $('dateTabBar').innerHTML = last7.map(function(d, i){
+    var dt = new Date(d + 'T00:00:00');
+    var dayName = i === 0 ? 'Today' : i === 1 ? 'Yest.' : dt.toLocaleDateString('en-US', {weekday:'short'});
+    var dateStr = dt.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    return '<button class="date-tab' + (i === 0 ? ' active' : '') + '" onclick="selectDate(\'' + d + '\',this)">' + dayName + '<span class="date-tab-day">' + dateStr + '</span></button>';
+  }).join('');
 }
+function selectDate(d, el){
+  selDate = d;
+  Array.prototype.forEach.call(document.querySelectorAll('.date-tab'), function(t){ t.classList.remove('active'); });
+  el.classList.add('active');
+  if (selSection) loadCards();
+}
+function buildSectionButtons(){
+  var seen = {}; sections = [];
+  mine.forEach(function(a){
+    if (!seen[a.sectionId]){ seen[a.sectionId] = 1; sections.push({sectionId:a.sectionId, sectionName:a.sectionName, classId:a.classId, className:a.className}); }
+  });
+  if (!sections.length){
+    $('sectionBar').style.display = 'none';
+    $('subjectCards').innerHTML = emptyHtml('🏫', 'No classes are assigned to you yet');
+    return;
+  }
+  $('sectionBar').style.display = curPage === 'home' ? 'block' : 'none';
+  $('sectionBtns').innerHTML = sections.map(function(s, i){
+    return '<button class="section-btn" onclick="selectSection(' + i + ',this)">' + esc(s.sectionName || s.className) +
+      '<span class="btn-class">' + (s.sectionName ? esc(s.className) : '') + '</span></button>';
+  }).join('');
+  $('subjectCards').innerHTML = emptyHtml('🏫', 'Select a class above<br/>to fill in your diary');
+}
+function selectSection(i, el){
+  var s = sections[i];
+  if (selSection && selSection.sectionId === s.sectionId){
+    selSection = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.section-btn'), function(b){ b.classList.remove('active'); });
+    $('subjectCards').innerHTML = emptyHtml('🏫', 'Select a class above<br/>to fill in your diary');
+    return;
+  }
+  selSection = s;
+  Array.prototype.forEach.call(document.querySelectorAll('.section-btn'), function(b){ b.classList.remove('active'); });
+  el.classList.add('active');
+  loadCards();
+}
+
+/* ---- cards ---- */
+function loadCards(){
+  $('subjectCards').innerHTML = emptyHtml('⏳', 'Loading...');
+  ctx.school.collection('diary').where('teacherUid', '==', ctx.user.uid).where('date', '==', selDate).get().then(function(snap){
+    dateEntries = {};
+    snap.forEach(function(d){ var x = d.data(); x.id = d.id; dateEntries[x.assignmentId || d.id.split('_')[0]] = x; });
+    renderCards();
+  }).catch(function(e){ toast('Error: ' + e.code, 'error'); });
+}
+function cardHtml(a, idx, editable){
+  var e = dateEntries[a.id], done = e && !e.noClass, nc = e && e.noClass, id = a.id;
+  var head = '<div class="subject-head"><div style="flex:1;min-width:0"><div class="subject-section-name">🏫 ' + esc(a.className) +
+    (a.sectionName ? ' — ' + esc(a.sectionName) : '') + '</div><div class="subject-name-tag">' + esc(a.subjectName) + '</div></div>' +
+    '<span class="pill ' + (done ? 'pill-green' : nc ? 'pill-red' : 'pill-amber') + '">' + (done ? '✓ Done' : nc ? '✕ No Class' : 'Pending') + '</span></div>';
+  var body;
+  if (done){
+    body = '<div style="margin-bottom:8px"><div class="diary-label cw">📖 Classwork</div><div class="submitted-box">' + esc(e.classwork || '—') + '</div></div>' +
+      '<div><div class="diary-label hw">📝 Homework</div><div class="hw-box">' + esc(e.homework || '—') + '</div></div>' +
+      '<div class="card-footer"><span class="submitted-time">🕒 ' + fmtTime(e.timestamp) + '</span><div class="action-btns">' +
+      (editable ? '<button class="btn-sm-action btn-edit" onclick="openEdit(\'' + id + '\')">✎ Edit</button>' : '') +
+      '<button class="btn-sm-action btn-copy" onclick="copyEntry(\'' + id + '\')">📋 Copy</button></div></div>';
+  } else if (nc){
+    body = '<div class="no-class-box">📌 Reason: ' + esc(e.noClassReason || 'Not specified') + '</div>' +
+      '<div style="font-size:11px;color:var(--muted)">🕒 ' + fmtTime(e.timestamp) + '</div>';
+  } else if (!editable){
+    body = '<div style="font-size:13px;color:var(--muted);padding:8px 0">No entry for this day.</div>';
+  } else {
+    var draft = null;
+    try { var raw = localStorage.getItem('draft_' + ctx.user.uid + '_' + id + '_' + selDate); draft = raw ? JSON.parse(raw) : null; } catch(x){}
+    body = '<div style="margin-bottom:10px"><div class="diary-label cw">📖 Classwork</div>' +
+      '<textarea class="diary-textarea" id="cw-' + id + '" placeholder="What was covered in class today..." oninput="saveDraft(\'' + id + '\')">' + (draft ? esc(draft.classwork) : '') + '</textarea>' +
+      '<div class="draft-hint" id="hint-' + id + '">' + (draft ? '💾 Draft restored' : '') + '</div></div>' +
+      '<div style="margin-bottom:4px"><div class="diary-label hw">📝 Homework</div>' +
+      '<textarea class="diary-textarea" id="hw-' + id + '" placeholder="Homework assigned (leave blank if none)..." style="border-color:#ffe0cc;background:#fff8f0" oninput="saveDraft(\'' + id + '\')">' + (draft ? esc(draft.homework) : '') + '</textarea></div>' +
+      '<div class="submit-row"><button class="btn-primary" id="btn-' + id + '" onclick="submitEntry(\'' + id + '\')">Submit</button>' +
+      '<button class="btn-noclass" onclick="openNoClass(\'' + id + '\')">✕ No Class</button></div>';
+  }
+  return '<div class="subject-card ' + (done ? 'done' : nc ? 'no-class' : '') + '" style="animation-delay:' + (idx * 0.06) + 's">' + head + body + '</div>';
+}
+function renderCards(){
+  var list = mine.filter(function(a){ return a.sectionId === selSection.sectionId; });
+  if (!list.length){ $('subjectCards').innerHTML = emptyHtml('📚', 'No subjects for this class'); return; }
+  var editable = last7.indexOf(selDate) > -1;
+  $('subjectCards').innerHTML = list.map(function(a, i){ return cardHtml(a, i, editable); }).join('');
+}
+
+/* ---- drafts ---- */
+function draftKey(id){ return 'draft_' + ctx.user.uid + '_' + id + '_' + selDate; }
+function saveDraft(id){
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(function(){
+    var cw = ($('cw-' + id) || {}).value || '', hw = ($('hw-' + id) || {}).value || '';
+    if (cw || hw){
+      try { localStorage.setItem(draftKey(id), JSON.stringify({classwork: cw, homework: hw})); } catch(e){}
+      var h = $('hint-' + id); if (h){ h.textContent = '💾 Draft saved'; setTimeout(function(){ h.textContent = ''; }, 2000); }
+    }
+  }, 800);
+}
+function clearDraft(id){ try { localStorage.removeItem(draftKey(id)); } catch(e){} }
+
+/* ---- submit / no class / edit / copy ---- */
+function baseEntry(a){
+  return {assignmentId:a.id, subjectId:a.subjectId, subjectName:a.subjectName, classId:a.classId, className:a.className,
+    sectionId:a.sectionId, sectionName:a.sectionName, teacherUid:ctx.user.uid, teacherName:ctx.staff.name, date:selDate,
+    timestamp:firebase.firestore.FieldValue.serverTimestamp()};
+}
+function submitEntry(id){
+  var cw = ($('cw-' + id).value || '').trim(), hw = ($('hw-' + id).value || '').trim();
+  if (!cw){ toast('Please write classwork first', 'error'); return; }
+  var btn = $('btn-' + id); btn.disabled = true; btn.textContent = 'Saving...';
+  var a = find(id);
+  var data = baseEntry(a); data.classwork = cw; data.homework = hw; data.noClass = false;
+  var docId = id + '_' + selDate;
+  var batch = ctx.db.batch();
+  batch.set(ctx.school.collection('diary').doc(docId), data);
+  Log.add(batch, ctx, {module:'diary', action:'submit', targetId:docId, teacherUid:ctx.user.uid, teacherName:(ctx.staff && ctx.staff.name) || '',
+    summary:'Diary submitted: ' + a.className + ' ' + a.sectionName + ' - ' + a.subjectName + ' (' + selDate + ')', after:Log.snapDiary(data)});
+  batch.commit().then(function(){
+    dateEntries[id] = {id:docId, assignmentId:id, classwork:cw, homework:hw, noClass:false, date:selDate};
+    clearDraft(id); toast('Diary submitted ✅', 'success'); renderCards();
+  }).catch(function(){ btn.disabled = false; btn.textContent = 'Submit'; toast('Error saving. Try again.', 'error'); });
+}
+function openNoClass(id){
+  noClassId = id; var a = find(id);
+  $('modalNoClassSub').textContent = a.subjectName + ' · ' + a.className + (a.sectionName ? ' — ' + a.sectionName : '');
+  EV.openModal('modalNoClass');
+}
+function saveNoClass(){
+  if (!noClassId) return;
+  var id = noClassId, reason = $('noClassReason').value;
+  var a = find(id);
+  var data = baseEntry(a); data.classwork = ''; data.homework = ''; data.noClass = true; data.noClassReason = reason;
+  var docId = id + '_' + selDate;
+  var batch = ctx.db.batch();
+  batch.set(ctx.school.collection('diary').doc(docId), data);
+  Log.add(batch, ctx, {module:'diary', action:'no_class', targetId:docId, teacherUid:ctx.user.uid, teacherName:(ctx.staff && ctx.staff.name) || '',
+    summary:'No class: ' + a.className + ' ' + a.sectionName + ' - ' + a.subjectName + ' (' + selDate + ')', after:Log.snapDiary(data)});
+  batch.commit().then(function(){
+    dateEntries[id] = {id:docId, assignmentId:id, noClass:true, noClassReason:reason, date:selDate};
+    clearDraft(id); EV.closeModal('modalNoClass'); toast('Marked as not held', 'success'); renderCards();
+  }).catch(function(){ toast('Error. Try again.', 'error'); });
+}
+function openEdit(id){
+  editingId = id; var a = find(id), e = dateEntries[id];
+  $('modalEditTitle').textContent = a.className + (a.sectionName ? ' — ' + a.sectionName : '');
+  $('modalEditSub').textContent = a.subjectName + ' · ' + selDate;
+  $('editCw').value = e.classwork || ''; $('editHw').value = e.homework || '';
+  EV.openModal('modalEdit');
+}
+function saveEdit(){
+  if (!editingId) return;
+  var cw = $('editCw').value.trim(), hw = $('editHw').value.trim(), e = dateEntries[editingId];
+  if (!cw){ toast('Classwork cannot be empty', 'error'); return; }
+  var a = find(editingId);
+  var upd = {classwork:cw, homework:hw, editedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  var batch = ctx.db.batch();
+  if (Log.needsEditLog(e)){
+    upd.editLogged = true;
+    Log.add(batch, ctx, {module:'diary', action:'edit', targetId:e.id, teacherUid:ctx.user.uid, teacherName:(ctx.staff && ctx.staff.name) || '',
+      summary:'First edit on a later day: ' + a.className + ' ' + a.sectionName + ' - ' + a.subjectName + ' (' + e.date + ')',
+      before:Log.snapDiary(e), after:Log.snapDiary(Object.assign({}, e, {classwork:cw, homework:hw}))});
+  }
+  batch.update(ctx.school.collection('diary').doc(e.id), upd);
+  batch.commit().then(function(){
+    e.classwork = cw; e.homework = hw; if (upd.editLogged) e.editLogged = true;
+    EV.closeModal('modalEdit'); toast('Entry updated ✅', 'success'); renderCards();
+  }).catch(function(x){ toast('Error: ' + x.code, 'error'); });
+}
+function copyEntry(id){
+  ctx.school.collection('diary').where('teacherUid', '==', ctx.user.uid).where('assignmentId', '==', id).get().then(function(snap){
+    var prev = []; snap.forEach(function(d){ var x = d.data(); if (x.date !== selDate && !x.noClass) prev.push(x); });
+    prev.sort(function(a, b){ return (b.date || '').localeCompare(a.date || ''); });
+    if (!prev.length){ toast('No previous entry found', 'error'); return; }
+    try { localStorage.setItem(draftKey(id), JSON.stringify({classwork: prev[0].classwork || '', homework: prev[0].homework || ''})); } catch(e){}
+    delete dateEntries[id]; renderCards();
+    toast('Copied from ' + prev[0].date + ' — edit and submit', 'success');
+  }).catch(function(e){ toast('Error: ' + e.code, 'error'); });
+}
+
+/* ---- history ---- */
+function populateHistoryFilter(){
+  var from = new Date(); from.setDate(from.getDate() - 30);
+  $('hFrom').value = iso(from); $('hTo').value = last7[0];
+  $('hSubject').innerHTML = '<option value="">All Subjects</option>' + mine.map(function(a){
+    return '<option value="' + a.id + '">' + esc(a.subjectName) + ' — ' + esc(a.className) + ' ' + esc(a.sectionName) + '</option>';
+  }).join('');
+}
+function loadHistory(){
+  var df = $('hFrom').value, dt = $('hTo').value, si = $('hSubject').value;
+  if (!df || !dt){ toast('Please select a date range', 'error'); return; }
+  if (df > dt){ toast('From date must be before To date', 'error'); return; }
+  var q = ctx.school.collection('diary').where('teacherUid', '==', ctx.user.uid);
+  if (si) q = q.where('assignmentId', '==', si);
+  q.get().then(function(snap){
+    histData = []; snap.forEach(function(d){ var x = d.data(); x.id = d.id; if (x.date >= df && x.date <= dt) histData.push(x); });
+    histData.sort(function(a, b){ return (b.date || '').localeCompare(a.date || ''); });
+    renderHistory();
+  }).catch(function(e){ toast('Search failed. Try again.', 'error'); });
+}
+function renderHistory(){
+  var el = $('historyList');
+  if (!histData.length){ el.innerHTML = emptyHtml('📓', 'No entries found'); return; }
+  el.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">' + histData.length + ' entries found</div>' + histData.map(function(e){
+    return '<div class="entry-item"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><div>' +
+      '<div style="font-size:15px;font-weight:700;color:var(--navy)">' + esc(e.className) + (e.sectionName ? ' — ' + esc(e.sectionName) : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em">' + esc(e.subjectName) + '</div></div>' +
+      '<div style="text-align:right"><span class="pill pill-blue">' + esc(e.date) + '</span>' +
+      (e.noClass ? '<br/><span class="pill pill-red" style="margin-top:3px;display:inline-block">No Class</span>' : '') + '</div></div>' +
+      (e.noClass ? '<div style="font-size:12px;color:var(--error);margin-top:4px">📌 ' + esc(e.noClassReason || '') + '</div>' :
+        '<div style="margin-top:8px"><div class="diary-label cw">📖 Classwork</div><div class="entry-content">' + esc(e.classwork || '—') + '</div></div>' +
+        '<div style="margin-top:8px"><div class="diary-label hw">📝 Homework</div><div class="entry-content">' + esc(e.homework || '—') + '</div></div>') +
+      '<div style="font-size:11px;color:var(--muted);margin-top:6px">🕒 ' + fmtTime(e.timestamp) + '</div></div>';
+  }).join('');
+}
+function downloadCSV(){
+  if (!histData.length){ toast('No data. Press Search first.', 'error'); return; }
+  var hdr = ['Date','Subject','Class','Section','Classwork','Homework','No Class','Reason','Timestamp'];
+  var rows = histData.map(function(e){
+    return [e.date || '', e.subjectName || '', e.className || '', e.sectionName || '',
+      (e.classwork || '').replace(/,/g, ';').replace(/\n/g, ' '), (e.homework || '').replace(/,/g, ';').replace(/\n/g, ' '),
+      e.noClass ? 'Yes' : 'No', e.noClassReason || '', (e.timestamp && e.timestamp.toDate) ? e.timestamp.toDate().toLocaleString() : ''];
+  });
+  var csv = [hdr].concat(rows).map(function(r){ return r.map(function(c){ return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'diary_' + $('hFrom').value + '_to_' + $('hTo').value + '.csv'; a.click();
+  toast('CSV downloaded ✅ (' + histData.length + ' entries)', 'success');
+}
+
+/* ---- profile ---- */
+function renderProfile(){
+  $('profileName').textContent = ctx.staff.name || 'Teacher';
+  $('profileEmail').textContent = ctx.staff.email || ctx.user.email || '';
+  $('profileAvatar').textContent = EV.initials(ctx.staff.name);
+  renderDetails();
+  $('profileSubjects').innerHTML = mine.length ? mine.map(function(a){
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:15px">📖</span><div>' +
+      '<div style="font-size:14px;font-weight:700;color:var(--navy)">' + esc(a.className) + (a.sectionName ? ' — ' + esc(a.sectionName) : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em">' + esc(a.subjectName) + '</div></div></div>';
+  }).join('') : '<div style="font-size:13px;color:var(--muted)">No subjects assigned</div>';
+}
+/* ---- my details ---- */
+var PF = [
+  {k:'designation', label:'Designation', type:'text', g:'about', ph:'e.g. Assistant Teacher'},
+  {k:'education', label:'Education', type:'area', g:'about', ph:'Degrees and institutes'},
+  {k:'experience', label:'Experience', type:'area', g:'about', ph:'Years of teaching and previous schools'},
+  {k:'expertise', label:'Subjects / specialization', type:'text', g:'about'},
+  {k:'about', label:'About me', type:'area', g:'about', ph:'A short introduction'},
+  {k:'phone', label:'Phone', type:'tel', g:'private'},
+  {k:'whatsapp', label:'WhatsApp', type:'tel', g:'private'},
+  {k:'address', label:'Address', type:'area', g:'private'},
+  {k:'dob', label:'Date of birth', type:'date', g:'private'},
+  {k:'bloodGroup', label:'Blood group', type:'blood', g:'private'},
+  {k:'emergencyName', label:'Emergency contact name', type:'text', g:'private'},
+  {k:'emergencyPhone', label:'Emergency contact phone', type:'tel', g:'private'}
+];
+function myProfile(){ return ctx.staff.profile || {}; }
+function cacheStaff(){
+  try {
+    var k = 'ev_shell_' + SCHOOL_ID, c = JSON.parse(localStorage.getItem(k) || 'null');
+    if (c && c.uid === ctx.user.uid){ c.staff = ctx.staff; localStorage.setItem(k, JSON.stringify(c)); }
+  } catch(e){}
+}
+function renderDetails(){
+  var p = myProfile(), s = ctx.staff;
+  function row(label, val){
+    return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div class="flabel" style="margin-bottom:2px">' + esc(label) + '</div>' +
+      '<div style="font-size:13px;color:var(--text);white-space:pre-wrap">' + (val ? esc(val) : '<span style="color:var(--muted)">Not added</span>') + '</div></div>';
+  }
+  function rows(g){ return PF.filter(function(f){ return f.g === g; }).map(function(f){ return row(f.label, p[f.k]); }).join(''); }
+  $('profileDetails').innerHTML =
+    '<div class="sec-title" style="margin-top:12px">Official (set by the Vice Principal)</div>' + row('Employee ID', s.employeeId) + row('Joining date', s.joiningDate) +
+    '<div class="sec-title">About</div>' + rows('about') +
+    '<div class="sec-title">Private (not for parents)</div>' + rows('private');
+}
+function openProfileEdit(){
+  var p = myProfile();
+  function fld(f){
+    var v = p[f.k] || '', id = 'pf-' + f.k, h = '<div class="field"><label>' + esc(f.label) + '</label>';
+    if (f.type === 'area') h += '<textarea id="' + id + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>';
+    else if (f.type === 'blood') h += '<select id="' + id + '">' + ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(function(b){
+      return '<option value="' + b + '"' + (b === v ? ' selected' : '') + '>' + (b || 'Not set') + '</option>'; }).join('') + '</select>';
+    else h += '<input type="' + f.type + '" id="' + id + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '">';
+    return h + '</div>';
+  }
+  function group(g){ return PF.filter(function(f){ return f.g === g; }).map(fld).join(''); }
+  $('pfBody').innerHTML = '<div class="sec-title" style="margin-top:0">About (may be shown to parents later)</div>' + group('about') +
+    '<div class="sec-title">Private (not for parents)</div>' + group('private');
+  EV.openModal('modalProfile');
+}
+function saveProfileDetails(){
+  var old = myProfile(), neu = {}, before = {}, after = {}, changed = false, tooLong = false;
+  PF.forEach(function(f){
+    var v = ($('pf-' + f.k).value || '').trim();
+    if (v.length > 1000) tooLong = true;
+    neu[f.k] = v;
+    if (v !== (old[f.k] || '')){ before[f.k] = old[f.k] || ''; after[f.k] = v; changed = true; }
+  });
+  if (tooLong){ toast('One of the fields is too long (max 1000 characters)', 'error'); return; }
+  if (!changed){ EV.closeModal('modalProfile'); return; }
+  $('pfSave').disabled = true;
+  var batch = ctx.db.batch();
+  batch.update(ctx.school.collection('staff').doc(ctx.user.uid), {profile: neu});
+  Log.add(batch, ctx, {module:'staff', action:'update', targetType:'profile', targetId:ctx.user.uid, teacherUid:ctx.user.uid,
+    teacherName:ctx.staff.name || '', summary:'Profile updated: ' + (ctx.staff.name || ''), before:before, after:after});
+  batch.commit().then(function(){
+    ctx.staff.profile = neu; cacheStaff(); renderDetails(); EV.closeModal('modalProfile'); toast('Details saved ✅', 'success');
+  }).catch(function(e){ toast('Error: ' + e.code, 'error'); })
+    .then(function(){ $('pfSave').disabled = false; });
+}
+
+function loadProfileStats(){
+ctx.school.collection('diary').where('teacherUid', '==', ctx.user.uid).get().then(function(snap){
+    var all = []; snap.forEach(function(d){ all.push(d.data()); });
+    var dates = {}; all.forEach(function(e){ if (!e.noClass) dates[e.date] = 1; });
+    var streak = 0;
+    for (var i = 0; i < 60; i++){
+      var d = new Date(); d.setDate(d.getDate() - i);
+      if (dates[iso(d)]) streak++; else if (i > 0) break;
+    }
+    $('streakCount').textContent = streak;
+    var ws = new Date(); ws.setDate(ws.getDate() - ws.getDay() + (ws.getDay() === 0 ? -6 : 1));
+    var wsIso = iso(ws), we = all.filter(function(e){ return e.date >= wsIso && e.date <= last7[0] && !e.noClass; }).length;
+    $('weekBarCount').textContent = we + ' entries this week';
+    $('weekBarFill').style.width = Math.min(100, (we / 30) * 100) + '%';
+  }).catch(function(){});
+}
+function changePassword(){
+  var cur = $('curPw').value, np = $('newPw').value, cp = $('conPw').value;
+  if (!cur){ toast('Enter your current password', 'error'); return; }
+  if (!np || np.length < 6){ toast('New password must be 6+ characters', 'error'); return; }
+  if (np !== cp){ toast('Passwords do not match', 'error'); return; }
+  var cred = firebase.auth.EmailAuthProvider.credential(ctx.user.email, cur);
+  ctx.user.reauthenticateWithCredential(cred).then(function(){ return ctx.user.updatePassword(np); }).then(function(){
+    $('curPw').value = ''; $('newPw').value = ''; $('conPw').value = ''; toast('Password updated ✅', 'success');
+  }).catch(function(e){
+    toast(e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' ? 'Current password is incorrect' : 'Error: ' + e.message, 'error');
+  });
+}
+function logout(){ firebase.auth().signOut().then(function(){ location.href = 'login.html'; }); }
 </script>
 </body></html>

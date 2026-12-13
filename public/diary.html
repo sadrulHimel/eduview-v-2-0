@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner">
+  <div class="sec-title">Diary View &amp; Export</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div><div class="flabel">From Date</div><input type="date" id="fFrom" class="filter-date"></div>
+      <div><div class="flabel">To Date</div><input type="date" id="fTo" class="filter-date"></div>
+    </div>
+    <div style="margin-bottom:10px"><div class="flabel">Class</div><select id="fClass" class="filter-select" onchange="fillSections()"><option value="">All Classes</option></select></div>
+    <div style="margin-bottom:10px"><div class="flabel">Section</div><select id="fSection" class="filter-select"><option value="">All Sections</option></select></div>
+    <div style="margin-bottom:10px"><div class="flabel">Subject</div><select id="fSubject" class="filter-select"><option value="">All Subjects</option></select></div>
+    <div style="margin-bottom:12px"><div class="flabel">Teacher</div><select id="fTeacher" class="filter-select"><option value="">All Teachers</option></select></div>
+    <button class="btn-primary full" onclick="search()">🔍 Search</button>
+    <button class="btn-csv" onclick="downloadCsv()">⬇️ Download CSV</button>
+  </div>
+  <div id="results"></div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script>
+var ctx, C = [], S = [], U = [], T = [], rows = [];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function byName(a, b){ return (a.name || '').localeCompare(b.name || '', undefined, {numeric:true}); }
+EV.init({page:'diary', allowed:['superadmin','vp','principal','coordinator'], ready:function(c){ ctx = c; start(); }});
+
+function start(){
+  var to = new Date(), from = new Date(); from.setDate(from.getDate() - 6);
+  $('fFrom').value = iso(from); $('fTo').value = iso(to);
+  var cids = []; ctx.myWings.forEach(function(w){ cids = cids.concat(w.classIds || []); });
+  var wids = ctx.myWings.map(function(w){ return w.id; });
+  Promise.all([ctx.get('classes'), ctx.get('sections'), ctx.get('subjects'), ctx.get('staff')]).then(function(r){
+    C = r[0].filter(function(c){ return !ctx.isCoord || cids.indexOf(c.id) > -1; }).sort(byName);
+    var ok = {}; C.forEach(function(c){ ok[c.id] = 1; });
+    S = r[1].filter(function(s){ return ok[s.classId]; }).sort(byName);
+    U = r[2].sort(byName);
+    T = r[3].filter(function(x){ return x.active && (x.roles || []).indexOf('teacher') > -1 && (!ctx.isCoord || wids.indexOf(x.wingId) > -1); }).sort(byName);
+    $('fClass').innerHTML = '<option value="">All Classes</option>' + C.map(function(c){ return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('');
+    $('fSubject').innerHTML = '<option value="">All Subjects</option>' + U.map(function(u){ return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join('');
+    $('fTeacher').innerHTML = '<option value="">All Teachers</option>' + T.map(function(t){ return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('');
+    search();
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function fillSections(){
+  var c = $('fClass').value;
+  $('fSection').innerHTML = '<option value="">All Sections</option>' + S.filter(function(s){ return !c || s.classId === c; })
+    .map(function(s){ return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
+}
+function search(){
+  var f = $('fFrom').value, t = $('fTo').value;
+  if (!f || !t){ EV.toast('Select the date range', 'error'); return; }
+  if (f > t){ EV.toast('From must be before To', 'error'); return; }
+  $('results').innerHTML = '<div class="empty"><div class="empty-icon">⏳</div><div class="empty-text">Searching...</div></div>';
+  var cls = $('fClass').value, sec = $('fSection').value, sub = $('fSubject').value, tea = $('fTeacher').value;
+  var ok = {}; C.forEach(function(c){ ok[c.id] = 1; });
+  ctx.school.collection('diary').where('date', '>=', f).where('date', '<=', t).get().then(function(snap){
+    rows = [];
+    snap.forEach(function(d){
+      var x = d.data();
+      if (ctx.isCoord && !ok[x.classId]) return;
+      if (cls && x.classId !== cls) return; if (sec && x.sectionId !== sec) return;
+      if (sub && x.subjectId !== sub) return; if (tea && x.teacherUid !== tea) return;
+      rows.push(x);
+    });
+    rows.sort(function(a, b){ return (b.date || '').localeCompare(a.date || '') || (a.className || '').localeCompare(b.className || '', undefined, {numeric:true}); });
+    render();
+  }).catch(function(e){ EV.toast('Search failed: ' + e.code, 'error'); });
+}
+function render(){
+  var el = $('results');
+  if (!rows.length){ el.innerHTML = '<div class="empty"><div class="empty-icon">📓</div><div class="empty-text">No entries found</div></div>'; return; }
+  el.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">' + rows.length + ' entries' + (rows.length > 150 ? ' (showing first 150, the CSV has all)' : '') + '</div>' +
+    rows.slice(0, 150).map(function(e){
+      return '<div class="entry-item"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div>' +
+        '<div style="font-size:15px;font-weight:700;color:var(--navy)">' + esc(e.className) + (e.sectionName ? ' — ' + esc(e.sectionName) : '') + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">' + esc(e.subjectName) + ' · ' + esc(e.teacherName) + '</div></div>' +
+        '<div style="text-align:right"><span class="pill pill-blue">' + esc(e.date) + '</span>' + (e.noClass ? '<br/><span class="pill pill-red" style="margin-top:3px;display:inline-block">No Class</span>' : '') + '</div></div>' +
+        (e.noClass ? '<div style="font-size:12px;color:var(--error)">📌 ' + esc(e.noClassReason || '') + '</div>' :
+          '<div style="margin-top:6px"><div class="diary-label cw">📖 Classwork</div><div class="entry-content">' + esc(e.classwork || '—') + '</div></div>' +
+          '<div style="margin-top:6px"><div class="diary-label hw">📝 Homework</div><div class="entry-content">' + esc(e.homework || '—') + '</div></div>') + '</div>';
+    }).join('');
+}
+function csvCell(v){
+  v = (v === undefined || v === null) ? '' : String(v);
+  if (/^[=+\-@]/.test(v)) v = "'" + v;
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+function downloadCsv(){
+  if (!rows.length){ EV.toast('No data. Press Search first.', 'error'); return; }
+  var head = ['Date','Class','Section','Subject','Teacher','Classwork','Homework','No Class','Reason','Time'];
+  var body = rows.map(function(e){
+    return [e.date, e.className, e.sectionName, e.subjectName, e.teacherName, (e.classwork || '').replace(/\n/g, ' '), (e.homework || '').replace(/\n/g, ' '),
+      e.noClass ? 'Yes' : 'No', e.noClassReason || '', (e.timestamp && e.timestamp.toDate) ? e.timestamp.toDate().toLocaleString() : ''];
+  });
+  var csv = [head].concat(body).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'diary_' + $('fFrom').value + '_to_' + $('fTo').value + '.csv'; a.click();
+  EV.toast('CSV downloaded (' + rows.length + ' entries)', 'success');
+}
+</script>
+</body></html>

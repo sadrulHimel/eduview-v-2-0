@@ -34,10 +34,33 @@ function initApprovals(boxId, user, staff, role){
       return s;
     }).join(' \u2192 ');
   }
-
+  function fetchLeaves(){
+    if (role === 'coordinator'){
+      return school.collection('wings').where('coordinatorUids','array-contains',user.uid).get().then(function(ws){
+        var qs = [];
+        ws.forEach(function(w){ qs.push(school.collection('leaves').where('wingId','==',w.id).get()); });
+        return Promise.all(qs);
+      }).then(function(snaps){
+        var L = [];
+        snaps.forEach(function(s){ s.forEach(function(d){ var x=d.data(); x.id=d.id; L.push(x); }); });
+        return L;
+      });
+    }
+    return Promise.all([
+      school.collection('leaves').where('currentRole','==',role).get(),
+      school.collection('leaves').orderBy('createdAt','desc').limit(200).get()
+    ]).then(function(r){
+      var seen = {}, L = [];
+      r.forEach(function(snap){ snap.forEach(function(d){
+        if (seen[d.id]) return; seen[d.id] = 1;
+        var x = d.data(); x.id = d.id; L.push(x);
+      }); });
+      return L;
+    });
+  }
+  
   function load(){
-    school.collection('leaves').where('route','array-contains',role).get().then(function(snap){
-      var L=[]; snap.forEach(function(d){ var x=d.data(); x.id=d.id; L.push(x); });
+    fetchLeaves().then(function(L){
       var isMine = function(x){ return x.status==='pending' && x.currentRole===role; };
       var mine = L.filter(isMine).sort(function(a,b){ return secs(a)-secs(b); });
       var rest = L.filter(function(x){ return !isMine(x); }).sort(function(a,b){ return secs(b)-secs(a); });

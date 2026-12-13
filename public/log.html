@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Activity Log</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:12px">Activity Log</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>From date</label><input type="date" id="fFrom"></div>
+      <div class="field"><label>To date</label><input type="date" id="fTo"></div>
+    </div>
+    <div class="field"><label>Teacher</label><select id="fTeacher"><option value="">All teachers</option></select></div>
+    <div class="field"><label>Log type</label>
+      <select id="fType">
+        <option value="">All types</option>
+        <option value="diary">Diary</option>
+        <option value="leave">Leave</option>
+        <option value="staff">Staff</option>
+        <option value="academics">Academics</option>
+        <option value="settings">Settings</option>
+      </select>
+    </div>
+    <button class="btn-primary full" id="btnSearch">Search</button>
+    <button class="btn-csv" id="btnCsv" disabled>&#11015;&#65039; Download CSV</button>
+    <div class="hint-text" id="msg" style="margin-top:8px"></div>
+  </div>
+  <div id="resBox" style="display:none">
+    <div class="sec-title">Summary</div>
+    <div class="metrics" id="tiles"></div>
+  </div>
+  <div id="rowsBox" style="display:none">
+    <div class="sec-title">Latest entries</div>
+    <div id="list"></div>
+    <div class="hint-text" id="more" style="text-align:center"></div>
+  </div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script>
+EV.init({page:'log', allowed:['superadmin'], ready:function(ctx){
+  var MAX = 2000, rows = [];
+  function $(i){ return document.getElementById(i); }
+  function p2(n){ return ('0' + n).slice(-2); }
+  function ymd(d){ return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function stamp(ts){
+    var d = ts && ts.toDate ? ts.toDate() : null;
+    return d ? ymd(d) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : '';
+  }
+  function fmt(o){
+    if (!o) return '';
+    return Object.keys(o).filter(function(k){ return o[k] !== '' && o[k] !== false && o[k] !== null; })
+      .map(function(k){ return k + ': ' + o[k]; }).join(' | ');
+  }
+  function changes(r){
+    if (r.before && r.after){
+      var out = [];
+      Object.keys(r.after).forEach(function(k){
+        if (String(r.before[k]) !== String(r.after[k])) out.push(k + ': "' + (r.before[k] || '') + '" -> "' + (r.after[k] || '') + '"');
+      });
+      return out.join(' | ');
+    }
+    return fmt(r.after || r.before);
+  }
+  function csvCell(v){ v = String(v == null ? '' : v); return '"' + v.replace(/"/g, '""') + '"'; }
+
+  var now = new Date(), wk = new Date(now.getTime() - 6 * 86400000);
+  $('fFrom').value = ymd(wk); $('fTo').value = ymd(now);
+
+  ctx.school.collection('staff').get().then(function(s){
+    var names = [];
+    s.forEach(function(d){ var x = d.data(); names.push({uid:d.id, name:x.name || x.email || d.id}); });
+    names.sort(function(a, b){ return a.name.localeCompare(b.name); });
+    $('fTeacher').innerHTML = '<option value="">All teachers</option>' +
+      names.map(function(n){ return '<option value="' + EV.esc(n.uid) + '">' + EV.esc(n.name) + '</option>'; }).join('');
+  });
+
+  function search(){
+    var from = $('fFrom').value, to = $('fTo').value;
+    if (!from || !to){ EV.toast('Choose both dates', 'error'); return; }
+    var start = new Date(from + 'T00:00:00'), end = new Date(to + 'T23:59:59');
+    var teacher = $('fTeacher').value, type = $('fType').value;
+    $('btnSearch').disabled = true; $('msg').textContent = 'Loading...';
+    ctx.school.collection('auditLog')
+      .where('at', '>=', firebase.firestore.Timestamp.fromDate(start))
+      .where('at', '<=', firebase.firestore.Timestamp.fromDate(end))
+      .orderBy('at', 'desc').limit(MAX).get().then(function(snap){
+        var all = [];
+        snap.forEach(function(d){ var r = d.data(); r.id = d.id; all.push(r); });
+        rows = all.filter(function(r){
+          return (!teacher || r.teacherUid === teacher || r.actorUid === teacher) && (!type || r.module === type);
+        });
+        render(snap.size >= MAX);
+      }).catch(function(e){
+        $('msg').textContent = 'Error: ' + (e.code || e.message);
+      }).then(function(){ $('btnSearch').disabled = false; });
+  }
+
+  function tile(n, l){ return '<div class="metric"><div class="metric-val">' + n + '</div><div class="metric-lbl">' + EV.esc(l) + '</div></div>'; }
+
+  function render(capped){
+    $('msg').textContent = rows.length + ' entries found.' + (capped ? ' Showing only the latest ' + MAX + '. Narrow the dates for the rest.' : '');
+    $('btnCsv').disabled = !rows.length;
+    var byMod = {}, byAct = {};
+    rows.forEach(function(r){ byMod[r.module] = (byMod[r.module] || 0) + 1; byAct[r.action] = (byAct[r.action] || 0) + 1; });
+    var t = tile(rows.length, 'Total');
+    Object.keys(byMod).forEach(function(k){ t += tile(byMod[k], k); });
+    Object.keys(byAct).forEach(function(k){ t += tile(byAct[k], k + ' (action)'); });
+    $('tiles').innerHTML = t;
+    $('resBox').style.display = 'block';
+
+    var h = '';
+    rows.slice(0, 10).forEach(function(r){
+      var ch = changes(r); if (ch.length > 300) ch = ch.slice(0, 300) + '...';
+      h += '<div class="diary-entry"><div class="diary-entry-head"><span class="diary-subject">' + EV.esc(r.summary || '') + '</span><span class="pill pill-blue">' + EV.esc(r.module) + '</span></div>' +
+        '<div class="diary-teacher">' + EV.esc(stamp(r.at)) + ' &middot; ' + EV.esc(r.action) + ' &middot; by ' + EV.esc(r.actorName || '') + (r.teacherName ? ' &middot; teacher: ' + EV.esc(r.teacherName) : '') + '</div>' +
+        (ch ? '<div class="hint-text">' + EV.esc(ch) + '</div>' : '') + '</div>';
+    });
+    if (!rows.length) h = '<div class="empty"><div class="empty-icon">&#128203;</div><div class="empty-text">No entries for these filters.</div></div>';
+    $('list').innerHTML = h;
+    $('more').textContent = rows.length > 10 ? 'Showing the first 10 of ' + rows.length + '. Download CSV for everything.' : '';
+    $('rowsBox').style.display = 'block';
+  }
+
+  function csv(){
+    var head = ['When','Type','Action','By','By role','Teacher','Summary','Before','After'];
+    var lines = [head.map(csvCell).join(',')];
+    rows.forEach(function(r){
+      lines.push([stamp(r.at), r.module, r.action, r.actorName, r.actorRole, r.teacherName, r.summary, fmt(r.before), fmt(r.after)].map(csvCell).join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'activity_log_' + $('fFrom').value + '_to_' + $('fTo').value + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  $('btnSearch').addEventListener('click', search);
+  $('btnCsv').addEventListener('click', csv);
+  search();
+}});
+</script>
+</body></html>

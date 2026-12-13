@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Subjects</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner" id="app"></div></div>
+
+<div class="modal-overlay" id="modalAssign"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="assignTitle">Assign Subject</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Check class-section combinations</div>
+  <div id="checklist"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalAssign')">Cancel</button>
+  <button class="btn-primary" onclick="saveOfferings()">Save</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script>
+var ctx, U = [], C = [], S = [], O = [], A = [], assigning = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+
+EV.init({page:'subjects', allowed:['superadmin','vp','coordinator','principal'], ready:function(c){
+  ctx = c;
+  var h = '';
+  if (ctx.canManage) h += '<div class="card"><div class="card-title" style="margin-bottom:4px">+ Add Subjects</div>' +
+    '<div class="hint-text" style="margin-bottom:10px">Separate with commas</div>' +
+    '<div class="field"><textarea id="bulk" placeholder="Mathematics, Physics, Chemistry"></textarea></div>' +
+    '<button class="btn-primary full" id="bulkBtn" onclick="addSubjects()">Add Subjects</button></div>';
+  h += '<div class="sec-title">Subject List</div><div id="subjectsList"></div>';
+  $('app').innerHTML = h;
+  load();
+}});
+
+function byName(a,b){ return (a.name||'').localeCompare(b.name||'', undefined, {numeric:true}); }
+function load(){
+  return Promise.all([
+    ctx.get('subjects'), ctx.get('classes'), ctx.get('sections'),
+    ctx.get('offerings').catch(function(){ return []; }), ctx.get('assignments').catch(function(){ return []; })
+  ]).then(function(r){ U = r[0].sort(byName); C = r[1].sort(byName); S = r[2].sort(byName); O = r[3]; A = r[4]; render(); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function render(){
+  var el = $('subjectsList');
+  if (!U.length){ el.innerHTML = '<div class="empty"><div class="empty-icon">&#128218;</div><div class="empty-text">No subjects yet</div></div>'; return; }
+  el.innerHTML = U.map(function(u){
+    var offs = O.filter(function(o){ return o.subjectId === u.id; })
+      .sort(function(a,b){ return (a.className + a.sectionName).localeCompare(b.className + b.sectionName, undefined, {numeric:true}); });
+    var chips = offs.length ? offs.map(function(o){ return '<span class="assign-chip">' + esc(o.className) + ' - ' + esc(o.sectionName) + '</span>'; }).join('')
+      : "<span style='font-size:11px;color:var(--muted)'>Not assigned yet</span>";
+    var btns = ctx.canManage ? '<div style="display:flex;gap:6px"><button class="btn-sm" onclick="openAssign(\'' + u.id + '\')">Assign</button>' +
+      '<button class="act-btn btn-del" onclick="askDelete(\'' + u.id + '\')">&#10005;</button></div>' : '';
+    return '<div class="card" style="margin-bottom:10px"><div class="card-head"><span class="card-title">&#128218; ' + esc(u.name) + '</span>' + btns +
+      '</div><div style="display:flex;flex-wrap:wrap">' + chips + '</div></div>';
+  }).join('');
+}
+
+function addSubjects(){
+  var names = $('bulk').value.split(',').map(function(n){ return n.trim(); }).filter(Boolean);
+  if (!names.length) return EV.toast('Enter subject names', 'error');
+  var have = {}; U.forEach(function(u){ have[u.name.toLowerCase()] = 1; });
+  var fresh = names.filter(function(n, i){ var k = n.toLowerCase(); if (have[k]) return false; have[k] = 1; return true; });
+  if (!fresh.length) return EV.toast('Those subjects already exist', 'error');
+  $('bulkBtn').disabled = true;
+  EV.runBatches(fresh.map(function(n){ return function(b){ b.set(ctx.school.collection('subjects').doc(), {name: n}); }; }))
+    .then(function(){ $('bulk').value = ''; EV.toast(fresh.length + ' subject(s) added', 'success'); return load(); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); }).then(function(){ $('bulkBtn').disabled = false; });
+}
+
+function openAssign(id){
+  assigning = U.filter(function(x){ return x.id === id; })[0];
+  $('assignTitle').textContent = 'Assign: ' + assigning.name;
+  var h = '';
+  if (!S.length) h = "<div style='font-size:13px;color:var(--muted)'>No sections yet. Add classes and sections first.</div>";
+  C.forEach(function(c){
+    S.filter(function(s){ return s.classId === c.id; }).forEach(function(s){
+      var on = O.some(function(o){ return o.subjectId === id && o.sectionId === s.id; });
+      h += '<div class="check-item"><input type="checkbox" id="chk-' + s.id + '" data-class="' + c.id + '" data-section="' + s.id + '"' + (on ? ' checked' : '') + '>' +
+        '<label for="chk-' + s.id + '">' + esc(c.name) + ' &mdash; ' + esc(s.name) + '</label></div>';
+    });
+  });
+  $('checklist').innerHTML = h; EV.openModal('modalAssign');
+}
+function saveOfferings(){
+  var add = [], remove = [], lostAssign = [];
+  Array.prototype.forEach.call(document.querySelectorAll('#checklist input[type=checkbox]'), function(cb){
+    var sid = cb.getAttribute('data-section'), cid = cb.getAttribute('data-class');
+    var ex = O.filter(function(o){ return o.subjectId === assigning.id && o.sectionId === sid; })[0];
+    if (cb.checked && !ex) add.push({classId: cid, sectionId: sid});
+    if (!cb.checked && ex){
+      remove.push(ex);
+      A.forEach(function(a){ if (a.subjectId === assigning.id && a.sectionId === sid) lostAssign.push(a); });
+    }
+  });
+  if (!add.length && !remove.length){ EV.closeModal('modalAssign'); return; }
+  function apply(){
+    var ops = [];
+    add.forEach(function(x){
+      var c = C.filter(function(k){ return k.id === x.classId; })[0], s = S.filter(function(k){ return k.id === x.sectionId; })[0];
+      ops.push(function(b){ b.set(ctx.school.collection('offerings').doc(), {
+        subjectId: assigning.id, subjectName: assigning.name, classId: c.id, className: c.name, sectionId: s.id, sectionName: s.name }); });
+    });
+    remove.forEach(function(o){ ops.push(function(b){ b.delete(ctx.school.collection('offerings').doc(o.id)); }); });
+    lostAssign.forEach(function(a){ ops.push(function(b){ b.delete(ctx.school.collection('assignments').doc(a.id)); }); });
+    EV.runBatches(ops).then(function(){ EV.closeModal('modalAssign'); EV.toast('Saved: +' + add.length + ' / -' + remove.length, 'success'); return load(); })
+      .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  }
+  if (lostAssign.length) EV.confirm('Remove from some sections?', 'This also removes ' + lostAssign.length + ' teacher assignment(s). Diary history is kept.', 'Continue', apply);
+  else apply();
+}
+function askDelete(id){
+  var u = U.filter(function(x){ return x.id === id; })[0];
+  var offs = O.filter(function(o){ return o.subjectId === id; }), as = A.filter(function(a){ return a.subjectId === id; });
+  EV.confirm('Delete ' + u.name + '?', 'This also removes it from ' + offs.length + ' section(s) and ' + as.length + ' teacher assignment(s). Diary history is kept.', 'Delete', function(){
+    var ops = [function(b){ b.delete(ctx.school.collection('subjects').doc(id)); }];
+    offs.forEach(function(o){ ops.push(function(b){ b.delete(ctx.school.collection('offerings').doc(o.id)); }); });
+    as.forEach(function(a){ ops.push(function(b){ b.delete(ctx.school.collection('assignments').doc(a.id)); }); });
+    EV.runBatches(ops).then(function(){ EV.toast('Subject deleted', 'success'); return load(); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  });
+}
+</script>
+</body></html>

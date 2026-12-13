@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Report</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner">
+  <div class="seg" id="seg">
+    <button id="tab-diary" onclick="showTab('diary')"><span>📓</span> Diary</button>
+    <button id="tab-leave" onclick="showTab('leave')"><span>🏖️</span> Leave</button>
+  </div>
+  <div id="rp-diary" style="display:none"></div>
+  <div id="rp-leave" style="display:none"></div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="leave-calc.js"></script>
+<script src="diary-report.js"></script>
+<script src="leave-report.js"></script>
+<script>
+var SCOPE = null, started = {};
+EV.init({page:'report', allowed:['superadmin','vp','principal','coordinator'], ready:function(c){
+  if (c.isCoord) SCOPE = {wingIds: c.myWings.map(function(w){ return w.id; })};
+  var h = location.hash.replace('#', '');
+  showTab(h === 'leave' ? 'leave' : 'diary');
+}});
+function showTab(id){
+  ['diary', 'leave'].forEach(function(k){
+    document.getElementById('rp-' + k).style.display = k === id ? 'block' : 'none';
+    document.getElementById('tab-' + k).className = k === id ? 'on' : '';
+  });
+  if (!started[id]){ started[id] = 1; if (id === 'diary') initDiaryReport('rp-diary', SCOPE); else initLeaveReport('rp-leave', SCOPE); }
+  try { history.replaceState(null, '', '#' + id); } catch(e){}
+}
+</script>
+</body></html>

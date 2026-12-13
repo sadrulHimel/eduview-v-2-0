@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduView Manage</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.hint{color:#777;font-size:13px}
+.off{opacity:.5}
+#msg{min-height:20px;font-weight:600}.ok{color:#2e7d32}.bad{color:#c62828}
+</style></head><body>
+<div class="wrap">
+  <div class="row"><h1>Manage</h1><button class="gray sm" id="outBtn">Sign out</button></div>
+  <div id="msg"></div>
+
+  <div class="card"><a href="setup.html">Classes, subjects &amp; teacher assignments →</a></div>
+
+  <div class="card"><h3>Add teacher</h3>
+    <input id="nName" placeholder="Full name">
+    <input id="nEmail" type="email" placeholder="Email">
+    <input id="nPass" type="password" placeholder="Temporary password (min 6)">
+    <label>Home wing</label><select id="nWing"></select>
+    <button id="addBtn">Create teacher account</button>
+  </div>
+
+  <div class="card"><h3>Teachers</h3><div id="tList">Loading...</div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="roles.js"></script>
+<script src="nav.js"></script>
+<script>
+firebase.initializeApp(FIREBASE_CONFIG);
+var sec = firebase.initializeApp(FIREBASE_CONFIG, 'sec');
+var auth = firebase.auth(), db = firebase.firestore();
+var school = db.collection('schools').doc(SCHOOL_ID);
+var isVP = false, W = [], myWings = [], T = [];
+function $(id){ return document.getElementById(id); }
+function say(t, ok){ var m=$('msg'); m.textContent=t||''; m.className = ok?'ok':'bad'; }
+$('outBtn').onclick = function(){ auth.signOut(); };
+
+var last = '';
+try { last = localStorage.getItem('ev_lastRole') || ''; } catch(e){}
+var meUid = '';
+auth.onAuthStateChanged(function(user){
+  if (!user){ location.href='login.html'; return; }
+  school.collection('staff').doc(user.uid).get().then(function(d){
+    var s = d.exists ? d.data() : null;
+    var mine = (s && s.active===true) ? ['vp','coordinator'].filter(function(r){ return s.roles.indexOf(r)>-1; }) : [];
+    if (!mine.length){ location.href='login.html'; return; }
+    meUid = user.uid; isVP = mine.indexOf('vp') > -1;
+    initBottomNav(mine.indexOf(last) > -1 ? last : mine[0], 'manage');
+    load();
+  }).catch(function(){ location.href='login.html'; });
+});
+
+function get(col){
+  return school.collection(col).get().then(function(snap){
+    var a=[]; snap.forEach(function(d){ var x=d.data(); x.id=d.id; a.push(x); }); return a;
+  });
+}
+function load(){
+  Promise.all([get('wings'), get('staff')]).then(function(r){
+    W = r[0].sort(function(a,b){ return a.name.localeCompare(b.name); });
+    myWings = isVP ? W : W.filter(function(w){ return (w.coordinatorUids||[]).indexOf(meUid) > -1; });
+    var ids = myWings.map(function(w){ return w.id; });
+    T = r[1].filter(function(x){
+      var plain = (x.roles||[]).length === 1 && x.roles[0] === 'teacher';
+      return plain && (isVP || ids.indexOf(x.wingId) > -1);
+    }).sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); });
+    fillWing(); renderList();
+  }).catch(function(e){ say('Error: '+e.code); });
+}
+function wingName(id){ var w = W.filter(function(x){ return x.id===id; })[0]; return w ? w.name : 'No home wing'; }
+function fillWing(){
+  var sel = $('nWing'); sel.textContent = '';
+  if (isVP){ var o = document.createElement('option'); o.value=''; o.textContent='No home wing'; sel.appendChild(o); }
+  myWings.forEach(function(w){ var p = document.createElement('option'); p.value=w.id; p.textContent=w.name; sel.appendChild(p); });
+  if (!isVP && !myWings.length) say('You are not assigned to a wing yet, so you cannot add teachers.');
+}
+
+$('addBtn').onclick = function(){
+  var name = $('nName').value.trim(), email = $('nEmail').value.trim().toLowerCase(), pass = $('nPass').value, wing = $('nWing').value;
+  if (!name || !email) return say('Enter name and email.');
+  if (pass.length < 6) return say('Password must be at least 6 characters.');
+  if (!isVP && !wing) return say('Choose a wing.');
+  $('addBtn').disabled = true; say('Creating...', true);
+  sec.auth().createUserWithEmailAndPassword(email, pass).then(function(c){
+    var uid = c.user.uid;
+    return sec.auth().signOut().then(function(){
+      return school.collection('staff').doc(uid).set({
+        name:name, email:email, roles:['teacher'], active:true, wingId:wing,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  }).then(function(){
+    say('Teacher account created for ' + name + '.', true);
+    ['nName','nEmail','nPass'].forEach(function(i){ $(i).value=''; });
+    load();
+  }).catch(function(e){
+    say(e.code==='auth/email-already-in-use' ? 'This email already has a login.' : 'Error: ' + (e.code || e.message));
+  }).then(function(){ $('addBtn').disabled = false; });
+};
+
+function btn(text, cls, fn){ var b=document.createElement('button'); b.className='sm '+cls; b.textContent=text; b.onclick=fn; return b; }
+function renderList(){
+  var el = $('tList'); el.textContent = '';
+  if (!T.length){ el.textContent = 'No teachers yet.'; return; }
+  T.forEach(function(t){
+    var d = document.createElement('div'); d.className = 'item' + (t.active ? '' : ' off');
+    var n = document.createElement('div'); n.className='t'; n.textContent = t.name; d.appendChild(n);
+    var e = document.createElement('div'); e.className='hint'; e.textContent = t.email + ' | ' + wingName(t.wingId); d.appendChild(e);
+    if (isVP){
+      var sel = document.createElement('select');
+      var o = document.createElement('option'); o.value=''; o.textContent='No home wing'; sel.appendChild(o);
+      W.forEach(function(w){ var p=document.createElement('option'); p.value=w.id; p.textContent=w.name; sel.appendChild(p); });
+      sel.value = t.wingId || '';
+      sel.onchange = function(){
+        school.collection('staff').doc(t.id).update({wingId: sel.value})
+          .then(function(){ say('Home wing saved.', true); load(); })
+          .catch(function(x){ say('Error: '+x.code); });
+      };
+      d.appendChild(sel);
+    }
+    d.appendChild(btn('Rename', 'gray', function(){
+      var v = prompt('Teacher name:', t.name); if (v === null) return; v = v.trim(); if (!v) return;
+      school.collection('staff').doc(t.id).update({name: v}).then(function(){ say('Name saved.', true); load(); })
+        .catch(function(x){ say('Error: '+x.code); });
+    }));
+    d.appendChild(btn(t.active ? 'Deactivate' : 'Activate', t.active ? 'red' : 'green', function(){
+      school.collection('staff').doc(t.id).update({active: !t.active})
+        .then(function(){ say(t.name + (t.active ? ' deactivated.' : ' activated.'), true); load(); })
+        .catch(function(x){ say('Error: '+x.code); });
+    }));
+    d.appendChild(btn('Reset password', 'gray', function(){
+      auth.sendPasswordResetEmail(t.email).then(function(){ say('Reset email sent to ' + t.email, true); })
+        .catch(function(x){ say('Error: '+x.code); });
+    }));
+    el.appendChild(d);
+  });
+}
+</script>
+</body></html>

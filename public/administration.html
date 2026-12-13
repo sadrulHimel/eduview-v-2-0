@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Administration</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner" id="app"></div></div>
+
+<div class="modal-overlay" id="modalStaff"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title">Add Staff Account</div>
+  <div class="field"><label>Full Name</label><input type="text" id="sName"></div>
+  <div class="field"><label>Email</label><input type="email" id="sEmail"></div>
+  <div class="field"><label>Password</label><input type="password" id="sPass" placeholder="Min 6 characters"></div>
+  <div class="field"><label>Roles</label><div id="sRoles"></div></div>
+  <div class="hint-text">Coordinators are chosen on the Wings tab. Teachers are added on the Teachers page.</div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalStaff')">Cancel</button>
+  <button class="btn-primary" id="sAddBtn" onclick="addStaff()">Create</button></div></div></div>
+
+<div class="modal-overlay" id="modalRoles"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="rolesTitle">Edit Roles</div>
+  <div id="eRoles"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalRoles')">Cancel</button>
+  <button class="btn-primary" onclick="saveRoles()">Save</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="log.js"></script>
+<script>
+var ctx, staff = [], editing = null;
+var MANAGED = {principal:'Principal', vp:'Vice Principal', teacher:'Teacher'};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+
+EV.init({page:'administration', allowed:['superadmin'], ready:function(c){
+  ctx = c; build(); loadStaff();
+}});
+
+function roleBoxes(el, picked, prefix){
+  el.innerHTML = Object.keys(MANAGED).map(function(r){
+    return '<div class="check-item"><input type="checkbox" id="' + prefix + r + '" value="' + r + '"' + (picked.indexOf(r) > -1 ? ' checked' : '') + '>' +
+      '<label for="' + prefix + r + '">' + MANAGED[r] + '</label></div>';
+  }).join('');
+}
+function pickedRoles(el){
+  return Array.prototype.map.call(el.querySelectorAll('input:checked'), function(i){ return i.value; });
+}
+function rolesError(roles){
+  if (roles.indexOf('principal') > -1 && roles.indexOf('teacher') > -1) return 'A Principal cannot also be a Teacher. Create a separate teacher login.';
+  return '';
+}
+
+function build(){
+  $('app').innerHTML =
+    '<div class="settings-section"><div class="settings-section-title">\uD83D\uDD11 Admin Management</div>' +
+    '<div id="staffList">Loading...</div>' +
+    '<button class="btn-secondary" style="width:100%;margin-top:12px" onclick="openAddStaff()">+ Add Principal / Vice Principal</button>' +
+    '<div class="hint-text" style="margin-top:10px">Coordinators are chosen on the Wings tab. Teachers are added on the Teachers page.</div></div>';
+  roleBoxes($('sRoles'), [], 's-');
+}
+
+function loadStaff(){
+  ctx.get('staff').then(function(a){
+    staff = a.filter(function(s){ var r = s.roles || []; return r.indexOf('superadmin') > -1 || r.indexOf('principal') > -1 || r.indexOf('vp') > -1 || r.indexOf('coordinator') > -1; })
+      .sort(function(x, y){ return (x.name || '').localeCompare(y.name || ''); });
+    renderStaff();
+  }).catch(function(e){ $('staffList').textContent = 'Error: ' + e.code; });
+}
+function renderStaff(){
+  var el = $('staffList');
+  if (!staff.length){ el.textContent = 'No accounts yet.'; return; }
+  el.innerHTML = staff.map(function(s){
+    var roles = s.roles || [];
+    var me = s.id === ctx.user.uid, isSA = roles.indexOf('superadmin') > -1, isCo = roles.indexOf('coordinator') > -1;
+    var pills = roles.map(function(r){ return '<span class="pill pill-blue">' + esc(EV.LABELS[r] || r) + '</span>'; }).join(' ') + (s.active ? '' : ' <span class="pill pill-grey">Inactive</span>');
+    var acts = '';
+    if (!isSA && !me && !isCo){
+      acts += '<button class="act-btn btn-edit" onclick="openRoles(\'' + s.id + '\')" title="Edit roles">&#9998;</button>';
+      acts += s.active ? '<button class="act-btn btn-del" onclick="toggle(\'' + s.id + '\')" title="Deactivate">&#10005;</button>'
+                       : '<button class="act-btn btn-dup" onclick="toggle(\'' + s.id + '\')" title="Activate">&#8634;</button>';
+    }
+    acts += '<button class="act-btn btn-dup" onclick="resetPw(\'' + s.id + '\')" title="Send password reset">&#9993;</button>';
+    return '<div class="list-row' + (s.active ? '' : ' dim') + '"><div class="avatar">' + esc(EV.initials(s.name)) + '</div>' +
+      '<div class="row-info"><div class="row-name">' + esc(s.name) + '</div><div class="row-sub">' + esc(s.email) + '</div><div style="margin-top:4px">' + pills + '</div></div>' +
+      (me ? '<span class="pill pill-green">You</span>' : '<div class="row-actions">' + acts + '</div>') + '</div>';
+  }).join('');
+}
+function openAddStaff(){ ['sName','sEmail','sPass'].forEach(function(i){ $(i).value = ''; }); roleBoxes($('sRoles'), [], 's-'); EV.openModal('modalStaff'); }
+function addStaff(){
+  var name = $('sName').value.trim(), email = $('sEmail').value.trim().toLowerCase(), pass = $('sPass').value, roles = pickedRoles($('sRoles'));
+  if (!name || !email) return EV.toast('Enter name and email', 'error');
+  if (pass.length < 6) return EV.toast('Password must be at least 6 characters', 'error');
+  if (!roles.length) return EV.toast('Choose at least one role', 'error');
+  var bad = rolesError(roles); if (bad) return EV.toast(bad, 'error');
+  $('sAddBtn').disabled = true;
+   EV.createUser(email, pass).then(function(uid){
+    var batch = ctx.db.batch();
+    batch.set(ctx.school.collection('staff').doc(uid), {name: name, email: email, roles: roles, active: true, wingId: '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    Log.add(batch, ctx, {module:'staff', action:'create', targetType:'staff', targetId:uid, teacherUid:uid, teacherName:name,
+      summary:'Account created: ' + name + ' (' + roles.join(', ') + ')',
+      after:{name:name, email:email, roles:roles.join(', ')}});
+    return batch.commit();
+  }).then(function(){ EV.closeModal('modalStaff'); EV.toast('Account created', 'success'); loadStaff(); })
+  .catch(function(e){ EV.toast(e.code === 'auth/email-already-in-use' ? 'This email already has a login' : 'Error: ' + (e.code || e.message), 'error'); })
+    .then(function(){ $('sAddBtn').disabled = false; });
+}
+function openRoles(id){
+  editing = staff.filter(function(s){ return s.id === id; })[0];
+  $('rolesTitle').textContent = 'Roles: ' + editing.name;
+  roleBoxes($('eRoles'), editing.roles || [], 'e-');
+  EV.openModal('modalRoles');
+}
+function saveRoles(){
+  var picked = pickedRoles($('eRoles'));
+  var keep = (editing.roles || []).filter(function(r){ return !MANAGED[r]; });
+  var roles = keep.concat(picked);
+  if (!roles.length) return EV.toast('Choose at least one role', 'error');
+  var bad = rolesError(roles); if (bad) return EV.toast(bad, 'error');
+   var batch = ctx.db.batch();
+  batch.update(ctx.school.collection('staff').doc(editing.id), {roles: roles});
+  Log.add(batch, ctx, {module:'staff', action:'update', targetType:'staff', targetId:editing.id, teacherUid:editing.id, teacherName:editing.name,
+    summary:'Roles changed: ' + editing.name, before:{roles:(editing.roles || []).join(', ')}, after:{roles:roles.join(', ')}});
+  batch.commit().then(function(){
+    EV.closeModal('modalRoles'); EV.toast('Roles saved', 'success'); loadStaff();
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function toggle(id){
+  var s = staff.filter(function(x){ return x.id === id; })[0];
+  EV.confirm(s.active ? 'Deactivate ' + s.name + '?' : 'Activate ' + s.name + '?', s.active ? 'They will not be able to log in. Their records are kept.' : 'They will be able to log in again.',
+    s.active ? 'Deactivate' : 'Activate', function(){
+      var batch = ctx.db.batch();
+      batch.update(ctx.school.collection('staff').doc(id), {active: !s.active});
+      Log.add(batch, ctx, {module:'staff', action:'update', targetType:'staff', targetId:id, teacherUid:id, teacherName:s.name,
+        summary:(s.active ? 'Account deactivated: ' : 'Account activated: ') + s.name, before:{active:String(s.active)}, after:{active:String(!s.active)}});
+      batch.commit().then(function(){ EV.toast('Saved', 'success'); loadStaff(); })
+        .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+    });
+}
+function resetPw(id){
+  var s = staff.filter(function(x){ return x.id === id; })[0];
+   firebase.auth().sendPasswordResetEmail(s.email).then(function(){
+    var batch = ctx.db.batch();
+    Log.add(batch, ctx, {module:'staff', action:'update', targetType:'staff', targetId:id, teacherUid:id, teacherName:s.name,
+      summary:'Password reset email sent: ' + s.name});
+    batch.commit().catch(function(){});
+    EV.toast('Reset email sent to ' + s.email, 'success');
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+ }
+</script>
+</body></html>

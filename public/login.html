@@ -1,32 +1,48 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EduView Login</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Login</title>
+<link rel="icon" href="Images/Edu_view_favicon-192.webp" type="image/webp">
+<link rel="apple-touch-icon" href="Images/Edu_view_favicon-192.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
 <style>
-body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;display:flex;justify-content:center}
-.box{width:100%;max-width:480px;padding:40px 20px}
-h1{color:#1a237e;margin:0 0 4px}
-.sub{color:#666;margin:0 0 24px}
-input,button{width:100%;box-sizing:border-box;padding:14px;margin-bottom:12px;border-radius:10px;font:inherit;font-size:16px}
-input{border:1px solid #c5cae9}
-button{background:#1a237e;color:#fff;border:0;font-weight:600;cursor:pointer}
-button:disabled{opacity:.6}
-#msg{color:#c62828;min-height:20px}
-</style></head><body>
-<div class="box">
-  <h1>EduView</h1>
-  <p class="sub" id="schoolName">Sign in to continue</p>
-  <div id="loginForm">
-    <input id="email" type="email" placeholder="Email" autocomplete="username">
-    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="loginBtn">Sign in</button>
+.lgn-hero{background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;text-align:center;padding:44px 20px 84px}
+.lgn-logo{width:76px;height:76px;border-radius:22px;background:#fff;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:28px;font-weight:700;color:var(--navy)}
+.lgn-logo img{width:82%;height:82%;object-fit:contain}
+.lgn-school{font-family:"DM Serif Display",serif;font-size:26px;line-height:1.2}
+.lgn-sub{font-size:13px;opacity:.75;margin-top:4px}
+.lgn-wrap{max-width:420px;margin:-52px auto 0;padding:0 16px 32px}
+.lgn-err{background:#ffebee;color:var(--error);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none;line-height:1.4}
+.lgn-or{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:12px;color:var(--muted)}
+.lgn-or:before,.lgn-or:after{content:"";flex:1;height:1px;background:var(--border)}
+.lgn-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.lgn-g b{font-size:16px;color:#4285f4}
+.lgn-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.lgn-links a,.lgn-links button{color:var(--navy);font-weight:600;text-decoration:none;background:none;border:none;font-family:inherit;font-size:13px;cursor:pointer;padding:0}
+</style>
+</head><body>
+<div class="lgn-hero">
+  <div class="lgn-logo" id="lgLogo">E</div>
+  <div class="lgn-school" id="lgSchool">EduView</div>
+  <div class="lgn-sub">Smart Diary System</div>
+</div>
+<div class="lgn-wrap">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:14px">Sign in</div>
+    <div class="lgn-err" id="lgErr"></div>
+    <div class="field"><label>Email</label><input type="email" id="lgEmail" autocomplete="username" autocapitalize="none"></div>
+    <div class="field"><label>Password</label><input type="password" id="lgPass" autocomplete="current-password"></div>
+    <button class="btn-primary full" id="lgBtn">Sign in</button>
+    <div class="lgn-or">or</div>
+    <button class="btn-secondary lgn-g" id="lgGoogle"><b>G</b> Continue with Google</button>
+    <div class="lgn-links">
+      <a href="index.html">&larr; Back to home</a>
+      <button id="lgReset">Forgot password?</button>
+    </div>
   </div>
-  <div id="rolePicker" style="display:none">
-    <p>Continue as:</p><div id="roleBtns"></div>
-  </div>
-  <div id="msg"></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -37,49 +53,100 @@ button:disabled{opacity:.6}
 firebase.initializeApp(FIREBASE_CONFIG);
 var auth = firebase.auth(), db = firebase.firestore();
 var school = db.collection('schools').doc(SCHOOL_ID);
-var PAGES = {superadmin:'admin.html', principal:'principal.html', vp:'vp.html', coordinator:'coordinator.html', teacher:'teacher.html'};
-var LABELS = {superadmin:'Super Admin', principal:'Principal', vp:'Vice Principal', coordinator:'Coordinator', teacher:'Teacher'};
+var PAGES = {superadmin:'admin.html', vp:'vp.html', principal:'principal.html', coordinator:'coordinator.html', teacher:'teacher.html'};
+var ORDER = ['superadmin','vp','principal','coordinator','teacher'];
+var busy = false, keepMsg = false, routing = false;
 function $(id){ return document.getElementById(id); }
-function msg(t){ $('msg').textContent = t || ''; }
 
+function showErr(t){ var e = $('lgErr'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
+function setBusy(b){ busy = b; $('lgBtn').disabled = b; $('lgGoogle').disabled = b; $('lgBtn').textContent = b ? 'Please wait...' : 'Sign in'; }
+
+// school name, logo and colour (the school document is public)
 school.get().then(function(d){
-  if (d.exists && d.data().name) $('schoolName').textContent = d.data().name;
+  var s = d.data() || {};
+  if (s.brandColor && s.brandColor.charAt(0) === '#'){
+    document.documentElement.style.setProperty('--navy', s.brandColor);
+    document.documentElement.style.setProperty('--navy-mid', s.brandColor);
+  }
+  $('lgSchool').textContent = s.name || 'EduView';
+  document.title = 'Login - ' + (s.shortName || s.name || 'EduView');
+  if (s.logoUrl){
+    var img = document.createElement('img'); img.alt = '';
+    img.onload = function(){ $('lgLogo').textContent = ''; $('lgLogo').appendChild(img); };
+    img.src = s.logoUrl;
+  } else { $('lgLogo').textContent = (s.name || 'E').charAt(0).toUpperCase(); }
 }).catch(function(){});
 
+function message(e){
+  var c = e && e.code;
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'Wrong email or password.';
+  if (c === 'auth/invalid-email') return 'This email address is not valid.';
+  if (c === 'auth/too-many-requests') return 'Too many attempts. Please wait a few minutes and try again.';
+  if (c === 'auth/network-request-failed') return 'No internet connection. Please try again.';
+  if (c === 'auth/user-disabled') return 'This account has been disabled.';
+  if (c === 'auth/account-exists-with-different-credential') return 'This email already has a login with a different method. Use your email and password.';
+  return 'Could not sign in (' + (c || (e && e.message) || 'error') + ').';
+}
+
+// after any successful sign-in, check the staff record and go to the right page
 function route(user){
+  routing = true;
+  setBusy(true);
   school.collection('staff').doc(user.uid).get().then(function(d){
     var s = d.exists ? d.data() : null;
-    if (!s || s.active !== true) {
-      msg('This account has no access. Please contact your school admin.');
-      return auth.signOut();
+    var roles = s && s.active === true ? (s.roles || []).filter(function(r){ return PAGES[r]; }) : [];
+    if (!roles.length){
+      keepMsg = true;
+      var who = user.email || 'This account';
+      var why = !s ? 'is not registered as staff in this school.' : (s.active !== true ? 'has been deactivated.' : 'has no role yet.');
+      return auth.signOut().then(function(){
+        showErr(who + ' ' + why + ' Ask the school administrator to add or activate this email.');
+        setBusy(false); keepMsg = false; routing = false;
+      });
     }
-    var roles = (s.roles || []).filter(function(r){ return PAGES[r]; });
-    if (!roles.length) { msg('No role assigned to this account.'); return auth.signOut(); }
-    if (roles.length === 1) { location.href = PAGES[roles[0]]; return; }
-    $('loginForm').style.display = 'none';
-    $('rolePicker').style.display = 'block';
-    roles.forEach(function(r){
-      var b = document.createElement('button');
-      b.textContent = LABELS[r];
-      b.onclick = function(){ location.href = PAGES[r]; };
-      $('roleBtns').appendChild(b);
-    });
-  }).catch(function(e){ msg('Error: ' + e.code); });
+    var last = ''; try { last = localStorage.getItem('ev_lastRole') || ''; } catch(e){}
+    var role = roles.indexOf(last) > -1 ? last : ORDER.filter(function(r){ return roles.indexOf(r) > -1; })[0];
+    location.replace(PAGES[role]);
+  }).catch(function(e){
+    keepMsg = true;
+    auth.signOut().then(function(){ showErr('Could not check your account (' + (e.code || e.message) + '). Please try again.'); setBusy(false); keepMsg = false; routing = false; });
+  });
 }
 
-auth.onAuthStateChanged(function(user){ if (user) route(user); });
+auth.onAuthStateChanged(function(user){
+  if (user){ if (!routing) route(user); }
+  else if (!keepMsg) setBusy(false);
+});
 
-function doLogin(){
-  msg('');
-  $('loginBtn').disabled = true;
-  auth.signInWithEmailAndPassword($('email').value.trim(), $('pass').value)
-    .catch(function(e){
-      var bad = ['auth/wrong-password','auth/user-not-found','auth/invalid-credential','auth/invalid-email'];
-      msg(bad.indexOf(e.code) > -1 ? 'Wrong email or password.' : 'Error: ' + e.code);
-    })
-    .then(function(){ $('loginBtn').disabled = false; });
+function emailLogin(){
+  var email = $('lgEmail').value.trim(), pass = $('lgPass').value;
+  showErr('');
+  if (!email || !pass){ showErr('Enter your email and password.'); return; }
+  setBusy(true);
+  auth.signInWithEmailAndPassword(email, pass).catch(function(e){ showErr(message(e)); setBusy(false); });
 }
-$('loginBtn').onclick = doLogin;
-$('pass').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+function googleLogin(){
+  showErr(''); setBusy(true);
+  var p = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(p).catch(function(e){
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
+      auth.signInWithRedirect(p).catch(function(x){ showErr(message(x)); setBusy(false); });
+      return;
+    }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') showErr(message(e));
+    setBusy(false);
+  });
+}
+function resetPw(){
+  var email = $('lgEmail').value.trim();
+  if (!email){ showErr('Type your email above first, then tap Forgot password.'); return; }
+  auth.sendPasswordResetEmail(email).then(function(){ showErr(''); alert('A password reset email was sent to ' + email + '.'); })
+    .catch(function(e){ showErr(message(e)); });
+}
+
+$('lgBtn').addEventListener('click', emailLogin);
+$('lgGoogle').addEventListener('click', googleLogin);
+$('lgReset').addEventListener('click', resetPw);
+['lgEmail', 'lgPass'].forEach(function(id){ $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') emailLogin(); }); });
 </script>
 </body></html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Teachers</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner" id="app"></div></div>
+
+<div class="modal-overlay" id="modalTeacher"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title">Add Teacher</div>
+  <div class="field"><label>Full Name</label><input type="text" id="mName" placeholder="e.g. Rahim Uddin"></div>
+  <div class="field"><label>Email</label><input type="email" id="mEmail" placeholder="teacher@email.com"></div>
+  <div class="field"><label>Password</label><input type="password" id="mPass" placeholder="Min 6 characters"></div>
+  <div class="field"><label>Home Wing</label><select id="mWing"></select></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalTeacher')">Cancel</button>
+  <button class="btn-primary" id="mAddBtn" onclick="modalAdd()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="modalEdit"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title">Edit Teacher</div>
+  <div class="field"><label>Full Name</label><input type="text" id="eName"></div>
+  <div class="field"><label>Email (cannot be changed here)</label><input type="text" id="eEmail" disabled></div>
+  <div class="field" id="eWingField"><label>Home Wing</label><select id="eWing"></select></div>
+  <button class="btn-secondary" style="width:100%" onclick="sendReset()">&#9993;&#65039; Send password reset email</button>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalEdit')">Cancel</button>
+  <button class="btn-primary" onclick="saveEdit()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="modalAssign"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="assignTitle">Assign Subjects</div>
+  <div id="assignedList" style="margin-bottom:14px"></div>
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">+ Assign More</div>
+  <div class="add-assign-row">
+    <select id="aClass" onchange="fillSections()"><option value="">Class</option></select>
+    <select id="aSection" onchange="fillSubjects()"><option value="">Section</option></select>
+    <select id="aSubject"><option value="">Subject</option></select>
+    <button onclick="addAssignment()">+</button>
+  </div>
+  <div id="aNote" class="hint-text" style="margin-top:8px"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalAssign')">Done</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="log.js"></script>
+<script>
+var ctx, T = [], A = [], O = [], editingId = null, assigningId = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+
+EV.init({page:'teachers', allowed:['superadmin','vp','coordinator','principal'], ready:function(c){
+  ctx = c; buildStatic(); load();
+}});
+
+function myWingIds(){ return ctx.myWings.map(function(w){ return w.id; }); }
+function wingName(id){ var w = ctx.wings.filter(function(x){ return x.id === id; })[0]; return w ? w.name : ''; }
+
+function buildStatic(){
+  var h = '';
+  if (ctx.canManage){
+    h += '<div class="quick-add-strip"><div class="quick-add-title">&#10133; Quick Add Teacher</div>' +
+      '<div class="quick-add-grid"><input id="qName" placeholder="Full Name"><input id="qEmail" type="email" placeholder="Email">' +
+      '<input id="qPass" type="password" placeholder="Password (min 6)"><button class="btn-primary" id="qBtn" onclick="quickAdd()">Add</button></div>' +
+      '<select id="qWing"></select></div>' +
+      '<div class="card"><div class="card-title" style="margin-bottom:4px">&#128229; Import via CSV</div>' +
+      '<div class="hint-text">Format: <b>name,email</b> - one per line. Uses the home wing chosen above.</div>' +
+      '<div class="field" style="margin-top:10px"><label>Paste CSV Data</label><textarea id="csvText" placeholder="Rahim Uddin,rahim@gmail.com&#10;Nasrin Akter,nasrin@gmail.com"></textarea></div>' +
+      '<div class="field"><label>Default Password for All</label><input type="password" id="csvPass" placeholder="Min 6 characters"></div>' +
+      '<button class="btn-primary full" id="csvBtn" onclick="importCsv()">&#128229; Import Teachers</button>' +
+      '<div id="csvResult" class="hint-text" style="margin-top:8px"></div></div>';
+  }
+  h += '<div class="sec-title">All Teachers</div><div id="teachersList"></div>';
+  $('app').innerHTML = h;
+  if (ctx.canManage){
+    document.body.insertAdjacentHTML('beforeend', '<button class="fab" onclick="openAdd()">+</button>');
+    fillWingSelects();
+  }
+}
+function wingOptions(withNone){
+  var h = withNone ? '<option value="">No home wing</option>' : '';
+  (ctx.isCoord ? ctx.myWings : ctx.wings).forEach(function(w){ h += '<option value="' + w.id + '">' + esc(w.name) + '</option>'; });
+  return h;
+}
+function fillWingSelects(){
+  var none = !ctx.isCoord;
+  ['qWing','mWing'].forEach(function(id){ $(id).innerHTML = wingOptions(none); });
+  if (ctx.isCoord && !ctx.myWings.length) EV.toast('You are not a coordinator of any wing yet', 'error');
+}
+
+function load(){
+  return Promise.all([
+    ctx.get('staff'),
+    ctx.get('assignments').catch(function(){ return []; }),
+    ctx.get('offerings').catch(function(){ return []; }),
+    ctx.get('classes').catch(function(){ return []; })
+  ]).then(function(r){
+    var ids = myWingIds();
+    T = r[0].filter(function(x){
+      return (x.roles || []).indexOf('teacher') > -1 && (!ctx.isCoord || ids.indexOf(x.wingId) > -1);
+    }).sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); });
+    A = r[1]; O = r[2];
+    renderTeachers();
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+
+function canEditTeacher(t){
+  if (ctx.isSA) return true;
+  var plain = (t.roles || []).length === 1;
+  if (!plain) return false;
+  return ctx.isVP || (ctx.isCoord && myWingIds().indexOf(t.wingId) > -1);
+}
+function renderTeachers(){
+  var el = $('teachersList');
+  if (!T.length){ el.innerHTML = '<div class="empty"><div class="empty-icon">&#128100;</div><div class="empty-text">No teachers yet</div></div>'; return; }
+  el.innerHTML = T.map(function(t){
+    var mine = A.filter(function(a){ return a.teacherUid === t.id; });
+    var chips = mine.length ? mine.map(function(s){ return '<span class="assign-chip">' + esc(s.subjectName) + '&middot;' + esc(s.className) + ' - ' + esc(s.sectionName) + '</span>'; }).join('')
+      : "<span style='font-size:11px;color:var(--muted)'>No subjects</span>";
+    var sub = esc(t.email) + (wingName(t.wingId) ? ' &middot; ' + esc(wingName(t.wingId)) : '');
+    var tags = ((t.roles||[]).indexOf('coordinator') > -1 ? ' <span class="pill pill-blue">Coordinator</span>' : '') + (t.active ? '' : ' <span class="pill pill-grey">Inactive</span>');
+    var acts = '';
+    if (canEditTeacher(t)) acts += '<button class="act-btn btn-edit" onclick="openEdit(\'' + t.id + '\')" title="Edit">&#9998;</button>';
+    if (ctx.canManage) acts += '<button class="act-btn btn-sm-green" style="width:28px;font-size:11px;background:#e8f5e9;color:#2e7d32" onclick="openAssign(\'' + t.id + '\')" title="Assign subjects">&#128218;</button>';
+    if (canEditTeacher(t) && t.id !== ctx.user.uid) acts += t.active
+      ? '<button class="act-btn btn-del" onclick="askToggle(\'' + t.id + '\')" title="Deactivate">&#10005;</button>'
+      : '<button class="act-btn btn-dup" onclick="askToggle(\'' + t.id + '\')" title="Activate">&#8634;</button>';
+    return '<div class="card' + (t.active ? '' : ' dim') + '" style="margin-bottom:10px"><div class="list-row" style="padding:0;border:none">' +
+      '<div class="avatar">' + esc(EV.initials(t.name)) + '</div>' +
+      '<div class="row-info" style="overflow:visible"><div class="row-name">' + esc(t.name) + tags + '</div><div class="row-sub">' + sub + '</div>' +
+      '<div style="margin-top:4px;flex-wrap:wrap;display:flex">' + chips + '</div></div>' +
+      '<div class="row-actions" style="flex-direction:column;gap:4px;align-self:flex-start;padding-top:2px">' + acts + '</div></div></div>';
+  }).join('');
+}
+
+/* ---- create teachers ---- */
+function createTeacher(name, email, pass, wingId){
+  return EV.createUser(email, pass).then(function(uid){
+    var batch = ctx.db.batch();
+    batch.set(ctx.school.collection('staff').doc(uid), {
+      name: name, email: email, roles: ['teacher'], active: true, wingId: wingId || '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    Log.add(batch, ctx, {module:'staff', action:'create', targetType:'staff', targetId:uid, teacherUid:uid, teacherName:name,
+      summary:'Teacher account created: ' + name,
+      after:{name:name, email:email, homeWing:wingName(wingId) || 'none'}});
+    return batch.commit();
+  });
+}
+function errText(e){ return e.code === 'auth/email-already-in-use' ? 'This email already has a login' : (e.code || e.message); }
+function checkNew(name, email, pass, wing){
+  if (!name || !email) return 'Enter name and email';
+  if (pass.length < 6) return 'Password must be at least 6 characters';
+  if (ctx.isCoord && !wing) return 'Choose a wing';
+  return '';
+}
+function quickAdd(){
+  var name = $('qName').value.trim(), email = $('qEmail').value.trim().toLowerCase(), pass = $('qPass').value, wing = $('qWing').value;
+  var bad = checkNew(name, email, pass, wing); if (bad) return EV.toast(bad, 'error');
+  $('qBtn').disabled = true;
+  createTeacher(name, email, pass, wing).then(function(){
+    ['qName','qEmail','qPass'].forEach(function(i){ $(i).value = ''; });
+    EV.toast('Teacher added', 'success'); return load();
+  }).catch(function(e){ EV.toast(errText(e), 'error'); }).then(function(){ $('qBtn').disabled = false; });
+}
+function openAdd(){ ['mName','mEmail','mPass'].forEach(function(i){ $(i).value = ''; }); EV.openModal('modalTeacher'); }
+function modalAdd(){
+  var name = $('mName').value.trim(), email = $('mEmail').value.trim().toLowerCase(), pass = $('mPass').value, wing = $('mWing').value;
+  var bad = checkNew(name, email, pass, wing); if (bad) return EV.toast(bad, 'error');
+  $('mAddBtn').disabled = true;
+  createTeacher(name, email, pass, wing).then(function(){
+    EV.closeModal('modalTeacher'); EV.toast('Teacher added', 'success'); return load();
+  }).catch(function(e){ EV.toast(errText(e), 'error'); }).then(function(){ $('mAddBtn').disabled = false; });
+}
+async function importCsv(){
+  var lines = $('csvText').value.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+  var pass = $('csvPass').value, wing = $('qWing').value;
+  if (!lines.length) return EV.toast('Paste some lines first', 'error');
+  if (pass.length < 6) return EV.toast('Default password must be at least 6 characters', 'error');
+  if (ctx.isCoord && !wing) return EV.toast('Choose a wing', 'error');
+  $('csvBtn').disabled = true;
+  var ok = 0, failed = [];
+  for (var i = 0; i < lines.length; i++){
+    var p = lines[i].split(','), name = (p[0] || '').trim(), email = (p[1] || '').trim().toLowerCase();
+    if (!name || !email){ failed.push(lines[i] + ' (needs name,email)'); continue; }
+    try { await createTeacher(name, email, pass, wing); ok++; }
+    catch(e){ failed.push(email + ' (' + errText(e) + ')'); }
+  }
+  $('csvResult').textContent = ok + ' added' + (failed.length ? '. Not added: ' + failed.join('; ') : '.');
+  if (ok) $('csvText').value = '';
+  EV.toast(ok + ' teacher(s) added', ok ? 'success' : 'error');
+  $('csvBtn').disabled = false; load();
+}
+
+/* ---- edit / activate ---- */
+function openEdit(id){
+  editingId = id; var t = T.filter(function(x){ return x.id === id; })[0];
+  $('eName').value = t.name; $('eEmail').value = t.email;
+  var canWing = ctx.isSA || ctx.isVP;
+  $('eWingField').style.display = canWing ? 'block' : 'none';
+  if (canWing){ $('eWing').innerHTML = wingOptions(true); $('eWing').value = t.wingId || ''; }
+  EV.openModal('modalEdit');
+}
+function saveEdit(){
+  var name = $('eName').value.trim(); if (!name) return EV.toast('Enter a name', 'error');
+  var upd = {name: name};
+  if (ctx.isSA || ctx.isVP) upd.wingId = $('eWing').value;
+  ctx.school.collection('staff').doc(editingId).update(upd).then(function(){
+    EV.closeModal('modalEdit'); EV.toast('Saved', 'success'); load();
+  }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function sendReset(){
+  var email = $('eEmail').value;
+  firebase.auth().sendPasswordResetEmail(email).then(function(){ EV.toast('Reset email sent to ' + email, 'success'); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function askToggle(id){
+  var t = T.filter(function(x){ return x.id === id; })[0];
+  EV.confirm(t.active ? 'Deactivate ' + t.name + '?' : 'Activate ' + t.name + '?',
+    t.active ? 'They will no longer be able to log in. Their diary and leave history are kept.' : 'They will be able to log in again.',
+    t.active ? 'Deactivate' : 'Activate', function(){
+      ctx.school.collection('staff').doc(id).update({active: !t.active}).then(function(){
+        EV.toast(t.active ? 'Deactivated' : 'Activated', 'success'); load();
+      }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+    });
+}
+
+/* ---- assign subjects to a teacher ---- */
+function openAssign(id){
+  assigningId = id; var t = T.filter(function(x){ return x.id === id; })[0];
+  $('assignTitle').textContent = '\uD83D\uDCDA ' + t.name;
+  renderAssigned();
+  var seen = {}, cls = [];
+  O.forEach(function(o){ if (!seen[o.classId]){ seen[o.classId] = 1; cls.push(o); } });
+  cls.sort(function(a,b){ return a.className.localeCompare(b.className, undefined, {numeric:true}); });
+  $('aClass').innerHTML = '<option value="">Class</option>' + cls.map(function(o){ return '<option value="' + o.classId + '">' + esc(o.className) + '</option>'; }).join('');
+  $('aSection').innerHTML = '<option value="">Section</option>';
+  $('aSubject').innerHTML = '<option value="">Subject</option>';
+  $('aNote').textContent = O.length ? '' : 'No subjects are assigned to classes yet. Use the Subjects page first.';
+  EV.openModal('modalAssign');
+}
+function renderAssigned(){
+  var mine = A.filter(function(a){ return a.teacherUid === assigningId; });
+  var el = $('assignedList');
+  if (!mine.length){ el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">No subjects assigned yet</div>'; return; }
+  el.innerHTML = mine.map(function(s){
+    return '<div class="assign-row"><div><div class="assign-row-info">' + esc(s.subjectName) + '</div><div class="assign-row-sub">' +
+      esc(s.className) + ' - ' + esc(s.sectionName) + '</div></div>' +
+      '<button class="act-btn btn-del" onclick="removeAssignment(\'' + s.id + '\')">&#10005;</button></div>';
+  }).join('');
+}
+function fillSections(){
+  var c = $('aClass').value, seen = {}, list = [];
+  O.forEach(function(o){ if (o.classId === c && !seen[o.sectionId]){ seen[o.sectionId] = 1; list.push(o); } });
+  list.sort(function(a,b){ return a.sectionName.localeCompare(b.sectionName); });
+  $('aSection').innerHTML = '<option value="">Section</option>' + list.map(function(o){ return '<option value="' + o.sectionId + '">' + esc(o.sectionName) + '</option>'; }).join('');
+  $('aSubject').innerHTML = '<option value="">Subject</option>';
+}
+function fillSubjects(){
+  var s = $('aSection').value;
+  var list = O.filter(function(o){ return o.sectionId === s; }).sort(function(a,b){ return a.subjectName.localeCompare(b.subjectName); });
+  $('aSubject').innerHTML = '<option value="">Subject</option>' + list.map(function(o){ return '<option value="' + o.id + '">' + esc(o.subjectName) + '</option>'; }).join('');
+}
+function addAssignment(){
+  var off = O.filter(function(o){ return o.id === $('aSubject').value; })[0];
+  if (!off) return EV.toast('Select class, section and subject', 'error');
+  if (A.some(function(a){ return a.teacherUid === assigningId && a.sectionId === off.sectionId && a.subjectId === off.subjectId; }))
+    return EV.toast('Already assigned to this teacher', 'error');
+  var t = T.filter(function(x){ return x.id === assigningId; })[0];
+  ctx.school.collection('assignments').add({
+    teacherUid: t.id, teacherName: t.name, classId: off.classId, className: off.className,
+    sectionId: off.sectionId, sectionName: off.sectionName, subjectId: off.subjectId, subjectName: off.subjectName
+  }).then(function(){ EV.toast('Subject assigned', 'success'); return load(); })
+    .then(renderAssigned).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function removeAssignment(id){
+  ctx.school.collection('assignments').doc(id).delete().then(function(){ EV.toast('Assignment removed', 'success'); return load(); })
+    .then(renderAssigned).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+</script>
+</body></html>

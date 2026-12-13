@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Apply Leave</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner"><div id="leaveSummary"></div><div class="legacy" id="leaveBox"></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="leave-calc.js"></script>
+<script src="leave.js"></script>
+<script src="leave-summary.js"></script>
+<script>
+EV.init({page:'leave', allowed:['vp','coordinator'], ready:function(c){ initLeaveSummary('leaveSummary', c); initLeaveApply('leaveBox', c.user, c.staff, c.role); }});
+</script>
+</body></html>

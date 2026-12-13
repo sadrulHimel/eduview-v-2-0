@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Wings</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner" id="app"></div></div>
+
+<div class="modal-overlay" id="modalWing"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="wTitle">Create Wing</div>
+  <div class="field"><label>Wing Name</label><input type="text" id="wName" placeholder="e.g. Secondary"></div>
+  <div class="field"><label>Classes in this wing</label><div id="wClasses"></div></div>
+  <div class="field"><label>Coordinator 1</label><select id="wC1"></select></div>
+  <div class="field"><label>Coordinator 2 (optional)</label><select id="wC2"></select></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalWing')">Cancel</button>
+  <button class="btn-primary" id="wSave" onclick="saveWing()">Save</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script src="log.js"></script>
+<script>
+var ctx, C = [], W = [], T = [], editing = null;
+var FV = firebase.firestore.FieldValue;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+function byName(a, b){ return (a.name || '').localeCompare(b.name || '', undefined, {numeric:true}); }
+function find(arr, id){ return arr.filter(function(x){ return x.id === id; })[0]; }
+function nameOf(uid){ var t = find(T, uid); return t ? t.name : '(removed)'; }
+function wingSnap(name, classIds, coordUids){
+  return {
+    name: name,
+    classes: (classIds || []).map(function(id){ var c = find(C, id); return c ? c.name : '?'; }).join(', '),
+    coordinators: (coordUids || []).map(nameOf).join(', ')
+  };
+}
+
+EV.init({page:'wings', allowed:['superadmin'], ready:function(c){ ctx = c; load(); }});
+
+function load(){
+  Promise.all([ctx.get('classes'), ctx.get('wings'), ctx.get('staff')]).then(function(r){
+    C = r[0].sort(byName); W = r[1].sort(byName);
+    T = r[2].filter(function(x){ return x.active && (x.roles || []).indexOf('teacher') > -1; }).sort(byName);
+    render();
+  }).catch(function(e){ $('app').innerHTML = '<div class="card">Error: ' + esc(e.code || e.message) + '</div>'; });
+}
+
+function wingOptions(selected){
+  return '<option value="">No home wing</option>' + W.map(function(w){
+    return '<option value="' + w.id + '"' + (w.id === selected ? ' selected' : '') + '>' + esc(w.name) + '</option>';
+  }).join('');
+}
+
+function render(){
+  var h = '<button class="btn-primary full" style="margin-bottom:6px" onclick="openWing(null)">+ Create Wing</button>' +
+    '<div class="sec-title">Wings</div>';
+  if (!W.length) h += '<div class="card empty"><div class="empty-icon">&#127970;</div><div class="empty-text">No wings yet. Tap Create Wing.</div></div>';
+  W.forEach(function(w){
+    var cls = (w.classIds || []).map(function(id){ var c = find(C, id); return '<span class="section-chip-item">' + esc(c ? c.name : '?') + '</span>'; }).join('');
+    var co = (w.coordinatorUids || []).map(nameOf).join(', ') || 'none';
+    var n = T.filter(function(x){ return x.wingId === w.id; }).length;
+    h += '<div class="card"><div class="card-head"><div class="card-title">' + esc(w.name) + '</div><div class="row-actions">' +
+      '<button class="act-btn btn-edit" onclick="openWing(\'' + w.id + '\')" title="Edit">&#9998;</button>' +
+      '<button class="act-btn btn-del" onclick="delWing(\'' + w.id + '\')" title="Delete">&#10005;</button></div></div>' +
+      '<div class="section-chips">' + (cls || '<span class="hint-text">No classes</span>') + '</div>' +
+      '<div class="row-sub">Coordinators: ' + esc(co) + '</div><div class="row-sub">Teachers: ' + n + '</div></div>';
+  });
+  h += '<div class="sec-title">Teacher home wing</div><div class="card">' +
+    '<div class="hint-text" style="margin-bottom:8px">Every teacher needs a home wing. A teacher with no home wing sends leave straight to the Vice Principal.</div>';
+  if (!T.length) h += '<div class="hint-text">No teachers yet.</div>';
+  T.forEach(function(t){
+    h += '<div class="list-row"><div class="avatar">' + esc(EV.initials(t.name)) + '</div>' +
+      '<div class="row-info"><div class="row-name">' + esc(t.name) + '</div></div>' +
+      '<select class="filter-select" style="width:auto;max-width:150px" onchange="setHome(\'' + t.id + '\', this)">' + wingOptions(t.wingId || '') + '</select></div>';
+  });
+  h += '</div>';
+  $('app').innerHTML = h;
+}
+
+function setHome(id, sel){
+  var t = find(T, id), v = sel.value;
+  var oldW = find(W, t.wingId || ''), newW = find(W, v);
+  var batch = ctx.db.batch();
+  batch.update(ctx.school.collection('staff').doc(id), {wingId: v});
+  Log.add(batch, ctx, {module:'staff', action:'update', targetType:'staff', targetId:id, teacherUid:id, teacherName:t.name,
+    summary:'Home wing changed: ' + t.name, before:{homeWing: oldW ? oldW.name : 'none'}, after:{homeWing: newW ? newW.name : 'none'}});
+  batch.commit().then(function(){
+    t.wingId = v; EV.toast('Home wing saved for ' + t.name, 'success'); render();
+  }).catch(function(e){ sel.value = t.wingId || ''; EV.toast('Error: ' + e.code, 'error'); });
+}
+
+function openWing(id){
+  editing = id;
+  var w = id ? find(W, id) : {classIds: [], coordinatorUids: []};
+  $('wTitle').textContent = id ? 'Edit Wing' : 'Create Wing';
+  $('wName').value = id ? w.name : '';
+  $('wClasses').innerHTML = C.map(function(c){
+    var other = W.filter(function(x){ return x.id !== editing && (x.classIds || []).indexOf(c.id) > -1; })[0];
+    return '<div class="check-item"><input type="checkbox" id="wc-' + c.id + '" value="' + c.id + '"' +
+      ((w.classIds || []).indexOf(c.id) > -1 ? ' checked' : '') + (other ? ' disabled' : '') + '>' +
+      '<label for="wc-' + c.id + '"' + (other ? ' class="dim"' : '') + '>' + esc(c.name) + (other ? ' (in ' + esc(other.name) + ')' : '') + '</label></div>';
+  }).join('') || '<div class="hint-text">No classes yet. Add classes first.</div>';
+  ['wC1', 'wC2'].forEach(function(sid, n){
+    $(sid).innerHTML = '<option value="">' + (n ? 'None' : 'Select teacher') + '</option>' +
+      T.map(function(t){ return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('');
+    $(sid).value = (w.coordinatorUids || [])[n] || '';
+  });
+  EV.openModal('modalWing');
+}
+
+function coordsElsewhere(exceptId){
+  var s = {};
+  W.forEach(function(w){ if (w.id !== exceptId) (w.coordinatorUids || []).forEach(function(u){ s[u] = 1; }); });
+  return s;
+}
+
+function saveWing(){
+  var name = $('wName').value.trim();
+  var classIds = Array.prototype.map.call($('wClasses').querySelectorAll('input:checked'), function(i){ return i.value; });
+  var c1 = $('wC1').value, c2 = $('wC2').value;
+  if (!name) return EV.toast('Enter a wing name', 'error');
+  if (!classIds.length) return EV.toast('Choose at least one class', 'error');
+  if (c1 && c1 === c2) return EV.toast('Choose two different coordinators', 'error');
+  if (W.some(function(w){ return w.id !== editing && (w.name || '').toLowerCase() === name.toLowerCase(); })) return EV.toast('A wing with this name already exists', 'error');
+    var coords = [c1, c2].filter(Boolean);
+  var oldW = editing ? find(W, editing) : null;
+  var old = oldW ? (oldW.coordinatorUids || []) : [];
+  var ref = editing ? ctx.school.collection('wings').doc(editing) : ctx.school.collection('wings').doc();
+  var batch = ctx.db.batch();
+  var data = {name: name, classIds: classIds, coordinatorUids: coords};
+  if (editing) batch.update(ref, data); else { data.createdAt = FV.serverTimestamp(); batch.set(ref, data); }
+  Log.add(batch, ctx, {module:'academics', action: editing ? 'update' : 'create', targetType:'wing', targetId: ref.id,
+    summary: (editing ? 'Wing updated: ' : 'Wing created: ') + name,
+    before: oldW ? wingSnap(oldW.name, oldW.classIds, oldW.coordinatorUids) : null,
+    after: wingSnap(name, classIds, coords)});
+  coords.forEach(function(u){ batch.update(ctx.school.collection('staff').doc(u), {roles: FV.arrayUnion('coordinator')}); });
+  var elsewhere = coordsElsewhere(editing);
+  old.forEach(function(u){
+    if (coords.indexOf(u) < 0 && !elsewhere[u]) batch.update(ctx.school.collection('staff').doc(u), {roles: FV.arrayRemove('coordinator')});
+  });
+  $('wSave').disabled = true;
+  batch.commit().then(function(){ EV.closeModal('modalWing'); EV.toast('Wing saved', 'success'); load(); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); })
+    .then(function(){ $('wSave').disabled = false; });
+}
+
+function delWing(id){
+  var w = find(W, id);
+  if (T.some(function(t){ return t.wingId === id; })) return EV.toast("Move this wing's teachers to another wing first", 'error');
+  EV.confirm('Delete wing ' + w.name + '?', 'The wing is removed. Its coordinators lose the coordinator role if they have no other wing.', 'Delete', function(){
+    var batch = ctx.db.batch(), elsewhere = coordsElsewhere(id);
+    batch.delete(ctx.school.collection('wings').doc(id));
+    Log.add(batch, ctx, {module:'academics', action:'remove', targetType:'wing', targetId:id,
+      summary:'Wing deleted: ' + w.name, before:wingSnap(w.name, w.classIds, w.coordinatorUids)});
+    (w.coordinatorUids || []).forEach(function(u){
+      if (!elsewhere[u]) batch.update(ctx.school.collection('staff').doc(u), {roles: FV.arrayRemove('coordinator')});
+    });
+    batch.commit().then(function(){ EV.toast('Wing deleted', 'success'); load(); })
+      .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  });
+}
+</script>
+</body></html>

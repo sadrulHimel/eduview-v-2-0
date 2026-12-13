@@ -23,6 +23,25 @@ service cloud.firestore {
         return get(/databases/$(db)/documents/schools/$(sid)).data
                  .get('features', {}).get('leave', true) == true;
       }
+      function resultsOn() {
+        return get(/databases/$(db)/documents/schools/$(sid)).data
+                 .get('features', {}).get('results', false) == true;
+      }
+      function resultsAdmin() {
+        return hasRole('superadmin') || hasRole('vp');
+      }
+      function wingHasCoord(wid) {
+        return wid != ''
+          && exists(/databases/$(db)/documents/schools/$(sid)/wings/$(wid))
+          && get(/databases/$(db)/documents/schools/$(sid)/wings/$(wid)).data
+               .get('coordinatorUids', []).size() > 0;
+      }
+      function isWingCoord(wid) {
+        return wid != ''
+          && exists(/databases/$(db)/documents/schools/$(sid)/wings/$(wid))
+          && request.auth.uid in get(/databases/$(db)/documents/schools/$(sid)/wings/$(wid)).data
+               .get('coordinatorUids', []);
+      }
 
       allow read: if true;
       allow write: if hasRole('superadmin');
@@ -30,18 +49,173 @@ service cloud.firestore {
       match /staff/{uid} {
         allow read: if request.auth != null
           && (request.auth.uid == uid || isManager() || hasRole('principal'));
-        allow create: if hasRole('superadmin')
-          || (isManager() && request.resource.data.roles == ['teacher']);
-        allow update: if hasRole('superadmin')
-          || (isManager() && resource.data.roles == ['teacher']
-              && request.resource.data.roles == ['teacher']);
+
+        allow create: if hasRole('superadmin');
+        allow create: if (hasRole('vp') || hasRole('coordinator'))
+          && request.resource.data.keys().hasOnly(['name','email','roles','active','wingId','createdAt'])
+          && request.resource.data.roles == ['teacher']
+          && request.resource.data.active == true
+          && ( hasRole('vp') || isWingCoord(request.resource.data.get('wingId', '')) );
+
+        allow update: if hasRole('superadmin');
+        allow update: if hasRole('vp')
+          && resource.data.roles == ['teacher']
+          && request.resource.data.roles == ['teacher']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','active','wingId']);
+        allow update: if hasRole('coordinator')
+          && resource.data.roles == ['teacher']
+          && request.resource.data.roles == ['teacher']
+          && isWingCoord(resource.data.get('wingId', ''))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','active']);
+
+        allow update: if request.auth.uid == uid
+          && hasRole('teacher')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profile'])
+          && request.resource.data.profile is map
+          && request.resource.data.profile.keys().hasOnly(['designation','education','experience','expertise','about','phone','whatsapp','address','dob','bloodGroup','emergencyName','emergencyPhone'])
+          && request.resource.data.profile.get('designation', '').size() <= 1000
+          && request.resource.data.profile.get('education', '').size() <= 1000
+          && request.resource.data.profile.get('experience', '').size() <= 1000
+          && request.resource.data.profile.get('expertise', '').size() <= 1000
+          && request.resource.data.profile.get('about', '').size() <= 1000
+          && request.resource.data.profile.get('phone', '').size() <= 1000
+          && request.resource.data.profile.get('whatsapp', '').size() <= 1000
+          && request.resource.data.profile.get('address', '').size() <= 1000
+          && request.resource.data.profile.get('dob', '').size() <= 1000
+          && request.resource.data.profile.get('bloodGroup', '').size() <= 1000
+          && request.resource.data.profile.get('emergencyName', '').size() <= 1000
+          && request.resource.data.profile.get('emergencyPhone', '').size() <= 1000;
+
         allow delete: if hasRole('superadmin');
       }
 
-      match /classes/{id}     { allow read: if diaryOn(); allow write: if isManager(); }
+      match /auditLog/{logId} {
+        allow read: if hasRole('superadmin');
+        allow create: if isStaff()
+          && request.resource.data.keys().hasAll(['at','actorUid','actorName','module','action','targetId','summary'])
+          && request.resource.data.keys().hasOnly(['at','actorUid','actorName','actorRole','module','action','targetType','targetId','teacherUid','teacherName','summary','before','after'])
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.module in ['diary','leave','staff','academics','settings','results']
+          && request.resource.data.action in ['submit','edit','no_class','delete','apply','cancel','approve','reject','create','update','remove','import']
+          && request.resource.data.summary is string
+          && request.resource.data.summary.size() <= 500;
+        allow update, delete: if false;
+      }
+
+      match /wings/{id} {
+        allow read: if isStaff();
+        allow write: if hasRole('superadmin');
+      }
+
+      match /leaveTypes/{id} {
+        allow read: if isStaff();
+        allow write: if hasRole('superadmin');
+      }
+
+      match /classes/{id}     { allow read: if diaryOn() || isStaff(); allow write: if isManager(); }
       match /sections/{id}    { allow read: if diaryOn(); allow write: if isManager(); }
       match /subjects/{id}    { allow read: if diaryOn(); allow write: if isManager(); }
       match /assignments/{id} { allow read: if isStaff() && diaryOn(); allow write: if isManager(); }
+      match /offerings/{id}   { allow read: if diaryOn(); allow write: if isManager(); }
+
+      /* ---------- RESULTS MODULE (off until features.results == true) ---------- */
+
+      match /students/{roll} {
+        allow read: if isStaff() && resultsOn();
+        allow create, update: if resultsAdmin() && resultsOn()
+          && request.resource.data.keys().hasOnly(['roll','name','program','groupName','sectionName','category','house','batch','active','importedAt'])
+          && request.resource.data.roll == roll
+          && request.resource.data.importedAt == request.time;
+        allow delete: if resultsAdmin() && resultsOn();
+      }
+
+      match /resultsConfig/{id} {
+        allow read: if isStaff() && resultsOn();
+        allow write: if resultsAdmin() && resultsOn();
+      }
+
+      match /exams/{examId} {
+        allow read: if isStaff() && resultsOn();
+        allow create, update: if resultsAdmin() && resultsOn();
+        allow delete: if false;
+      }
+
+      match /resultsAssign/{id} {
+        allow read: if isStaff() && resultsOn();
+        allow write: if resultsAdmin() && resultsOn();
+      }
+
+      match /marks/{markId} {
+        function examOpen(eid) {
+          return get(/databases/$(db)/documents/schools/$(sid)/exams/$(eid)).data
+                   .get('open', false) == true;
+        }
+        function validMark() {
+          return request.resource.data.keys().hasAll(['examId','subjectKey','roll','teacherUid','scores','updatedAt'])
+            && request.resource.data.keys().hasOnly(['examId','subjectKey','roll','teacherUid','scores','updatedAt'])
+            && request.resource.data.scores is map
+            && request.resource.data.updatedAt == request.time;
+        }
+        function assignedToMe() {
+          let st = get(/databases/$(db)/documents/schools/$(sid)/students/$(request.resource.data.roll)).data;
+          return get(/databases/$(db)/documents/schools/$(sid)/resultsAssign/$(st.get('batch', '') + '__' + request.resource.data.subjectKey + '__' + st.get('sectionName', ''))).data
+                   .get('teacherUid', '') == request.auth.uid;
+        }
+
+        allow read: if isStaff() && resultsOn()
+          && ( resultsAdmin() || resource.data.teacherUid == request.auth.uid );
+
+        allow create: if resultsOn() && hasRole('teacher') && validMark()
+          && request.resource.data.teacherUid == request.auth.uid
+          && markId == request.resource.data.examId + '_' + request.resource.data.subjectKey + '_' + request.resource.data.roll
+          && examOpen(request.resource.data.examId)
+          && assignedToMe();
+
+        allow update: if resultsOn() && hasRole('teacher') && validMark()
+          && request.resource.data.teacherUid == request.auth.uid
+          && request.resource.data.examId == resource.data.examId
+          && request.resource.data.subjectKey == resource.data.subjectKey
+          && request.resource.data.roll == resource.data.roll
+          && examOpen(resource.data.examId)
+          && assignedToMe();
+
+        allow create, update: if resultsOn() && resultsAdmin() && validMark();
+        allow delete: if false;
+      }
+
+      match /attendance/{aid} {
+        function examOpenA(eid) {
+          return get(/databases/$(db)/documents/schools/$(sid)/exams/$(eid)).data
+                   .get('open', false) == true;
+        }
+        function validAtt() {
+          return request.resource.data.keys().hasAll(['examId','roll','pct','teacherUid','updatedAt'])
+            && request.resource.data.keys().hasOnly(['examId','roll','pct','teacherUid','updatedAt'])
+            && request.resource.data.pct is number
+            && request.resource.data.pct >= 0
+            && request.resource.data.pct <= 100
+            && request.resource.data.teacherUid == request.auth.uid
+            && aid == request.resource.data.examId + '_' + request.resource.data.roll
+            && request.resource.data.updatedAt == request.time;
+        }
+        function isClassTeacherOf() {
+          let st = get(/databases/$(db)/documents/schools/$(sid)/students/$(request.resource.data.roll)).data;
+          return get(/databases/$(db)/documents/schools/$(sid)/resultsConfig/classTeachers).data
+                   .get('map', {})
+                   .get(st.get('batch', '') + '__' + st.get('sectionName', ''), {})
+                   .get('uid', '') == request.auth.uid;
+        }
+
+        allow read: if isStaff() && resultsOn();
+         allow create, update: if resultsOn() && validAtt()
+          && hasRole('teacher')
+          && examOpenA(request.resource.data.examId)
+          && isClassTeacherOf();
+ allow delete: if false;
+      }
+
+      /* ---------- END RESULTS MODULE ---------- */
 
       match /diary/{id} {
         allow read: if diaryOn();
@@ -56,32 +230,51 @@ service cloud.firestore {
 
       match /leaves/{lid} {
 
-        function routeFor(r) {
-          return r == 'teacher' ? ['coordinator','vp','principal']
-               : r == 'coordinator' ? ['vp','principal']
-               : r == 'vp' ? ['principal'] : [];
+        function expectedRoute(r, wid) {
+          let hc = 'coordinator' in me().roles;
+          let hv = 'vp' in me().roles;
+          let hp = 'principal' in me().roles;
+          let cs = !hc && wingHasCoord(wid);
+          return r == 'teacher' ? (
+                   ( cs && !hv && !hp) ? ['coordinator','vp','principal']
+                 : ( cs && !hv &&  hp) ? ['coordinator','vp']
+                 : ( cs &&  hv && !hp) ? ['coordinator','principal']
+                 : ( cs &&  hv &&  hp) ? ['coordinator']
+                 : (!cs && !hv && !hp) ? ['vp','principal']
+                 : (!cs && !hv &&  hp) ? ['vp']
+                 : (!cs &&  hv && !hp) ? ['principal']
+                 : [] )
+               : r == 'coordinator' ? (
+                   (!hv && !hp) ? ['vp','principal']
+                 : (!hv &&  hp) ? ['vp']
+                 : ( hv && !hp) ? ['principal']
+                 : [] )
+               : r == 'vp' ? ( !hp ? ['principal'] : [] )
+               : [];
         }
         function rvAfter() {
           return getAfter(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)/reviews/$(resource.data.currentRole)).data;
         }
 
-        allow read: if leaveOn() && isStaff() && (
-             resource.data.applicantUid == request.auth.uid
-          || hasRole('superadmin')
-          || (hasRole('coordinator') && 'coordinator' in resource.data.route)
-          || (hasRole('vp') && 'vp' in resource.data.route)
-          || (hasRole('principal') && 'principal' in resource.data.route));
+        allow read: if leaveOn() && isStaff()
+          && resource.data.applicantUid == request.auth.uid;
+        allow read: if leaveOn()
+          && (hasRole('superadmin') || hasRole('vp') || hasRole('principal'));
+        allow read: if leaveOn() && hasRole('coordinator')
+          && isWingCoord(resource.data.get('wingId', ''));
 
         allow create: if leaveOn() && isStaff()
-          && request.resource.data.keys().hasOnly(['applicantUid','applicantName','actingRole','route','stage','currentRole','status','type','reason','startDate','endDate','startTime','endTime','createdAt','updatedAt'])
+          && request.resource.data.keys().hasOnly(['applicantUid','applicantName','actingRole','wingId','route','stage','currentRole','status','type','reason','startDate','endDate','startTime','endTime','halfSession','nextJoining','address','altContact','altRelation','remarks','createdAt','updatedAt'])
           && request.resource.data.applicantUid == request.auth.uid
           && request.resource.data.actingRole in me().roles
-          && request.resource.data.route == routeFor(request.resource.data.actingRole)
+          && request.resource.data.wingId == me().get('wingId', '')
+          && request.resource.data.route == expectedRoute(request.resource.data.actingRole, request.resource.data.wingId)
           && request.resource.data.route.size() > 0
           && request.resource.data.stage == 0
           && request.resource.data.currentRole == request.resource.data.route[0]
           && request.resource.data.status == 'pending'
-          && request.resource.data.type in ['casual','medical','short','early']
+          && ( request.resource.data.type in ['casual','medical','short','early']
+               || exists(/databases/$(db)/documents/schools/$(sid)/leaveTypes/$(request.resource.data.type)) )
           && request.resource.data.createdAt == request.time;
 
         allow update: if leaveOn() && isStaff()
@@ -96,6 +289,7 @@ service cloud.firestore {
             ||
             ( resource.data.applicantUid != request.auth.uid
               && hasRole(resource.data.currentRole)
+              && (resource.data.currentRole != 'coordinator' || isWingCoord(resource.data.get('wingId', '')))
               && existsAfter(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)/reviews/$(resource.data.currentRole))
               && (
                 ( request.resource.data.status == 'rejected'
@@ -124,17 +318,18 @@ service cloud.firestore {
           function parent() {
             return get(/databases/$(db)/documents/schools/$(sid)/leaves/$(lid)).data;
           }
-          allow read: if leaveOn() && isStaff() && (
-               parent().applicantUid == request.auth.uid
-            || hasRole('superadmin')
-            || (hasRole('coordinator') && 'coordinator' in parent().route)
-            || (hasRole('vp') && 'vp' in parent().route)
-            || (hasRole('principal') && 'principal' in parent().route));
+          allow read: if leaveOn() && isStaff()
+            && parent().applicantUid == request.auth.uid;
+          allow read: if leaveOn()
+            && (hasRole('superadmin') || hasRole('vp') || hasRole('principal'));
+          allow read: if leaveOn() && hasRole('coordinator')
+            && isWingCoord(parent().get('wingId', ''));
           allow create: if leaveOn() && isStaff()
             && parent().status == 'pending'
             && parent().applicantUid != request.auth.uid
             && rid == parent().currentRole
             && hasRole(rid)
+            && (rid != 'coordinator' || isWingCoord(parent().get('wingId', '')))
             && request.resource.data.keys().hasOnly(['reviewerUid','reviewerName','role','decision','comment','stage','at'])
             && request.resource.data.reviewerUid == request.auth.uid
             && request.resource.data.role == rid

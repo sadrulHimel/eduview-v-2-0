@@ -1,0 +1,15 @@
+{
+  "name": "EduView Diary",
+  "short_name": "EduView",
+  "description": "Smart Diary System for Navy Anchorage School and College Dhaka",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fb",
+  "theme_color": "#004d65",
+  "icons": [
+    { "src": "Images/icon-192.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
+    { "src": "Images/icon-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" }
+  ]
+}

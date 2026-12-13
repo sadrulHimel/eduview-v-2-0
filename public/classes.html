@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>EduView - Classes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head><body>
+<div class="page active"><div class="page-inner">
+  <div class="sec-title">Classes &amp; Sections</div>
+  <div id="classesList"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalClass"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="classTitle">Add Class</div>
+  <div class="field"><label>Class Name</label><input type="text" id="className" placeholder="e.g. Class VII"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalClass')">Cancel</button>
+  <button class="btn-primary" onclick="saveClass()">Save</button></div></div></div>
+
+<div class="modal-overlay" id="modalSection"><div class="modal"><div class="modal-handle"></div>
+  <div class="modal-title" id="sectionTitle">Add Section</div>
+  <div class="field"><label>Section Name</label><input type="text" id="sectionName" placeholder="e.g. Padma"></div>
+  <div class="modal-footer"><button class="btn-secondary" onclick="EV.closeModal('modalSection')">Cancel</button>
+  <button class="btn-primary" onclick="saveSection()">Save</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="school-config.js"></script>
+<script src="ui.js"></script>
+<script>
+var ctx, C = [], S = [], O = [], A = [], editingClass = null, editingSection = null, sectionClassId = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return EV.esc(s); }
+
+EV.init({page:'classes', allowed:['superadmin','vp','coordinator','principal'], ready:function(c){
+  ctx = c;
+  if (ctx.canManage) document.body.insertAdjacentHTML('beforeend', '<button class="fab" onclick="openAddClass()">+</button>');
+  load();
+}});
+
+function byName(a,b){ return (a.name||'').localeCompare(b.name||'', undefined, {numeric:true}); }
+function load(){
+  return Promise.all([
+    ctx.get('classes'), ctx.get('sections'),
+    ctx.get('offerings').catch(function(){ return []; }), ctx.get('assignments').catch(function(){ return []; })
+  ]).then(function(r){ C = r[0].sort(byName); S = r[1].sort(byName); O = r[2]; A = r[3]; render(); })
+    .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function render(){
+  var el = $('classesList');
+  if (!C.length){ el.innerHTML = '<div class="empty"><div class="empty-icon">&#127979;</div><div class="empty-text">No classes yet</div></div>'; return; }
+  el.innerHTML = C.map(function(c){
+    var secs = S.filter(function(s){ return s.classId === c.id; });
+    var head = '<span class="card-title">&#127979; ' + esc(c.name) + '</span>';
+    if (ctx.canManage) head += '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button class="btn-sm" onclick="openAddSection(\'' + c.id + '\')">+ Section</button>' +
+      '<button class="act-btn btn-edit" onclick="openEditClass(\'' + c.id + '\')" title="Edit class name">&#9998;</button>' +
+      '<button class="act-btn btn-dup" onclick="duplicateClass(\'' + c.id + '\')" title="Duplicate class">&#10697;</button>' +
+      '<button class="act-btn btn-del" onclick="askDeleteClass(\'' + c.id + '\')" title="Delete">&#10005;</button></div>';
+    var chips = secs.length ? secs.map(function(s){
+      return '<div class="section-chip-item">' + esc(s.name) +
+        (ctx.canManage ? '<button onclick="openEditSection(\'' + s.id + '\')" title="Edit">&#9998;</button>' +
+        '<button onclick="askDeleteSection(\'' + s.id + '\')" title="Delete">&#10005;</button>' : '') + '</div>';
+    }).join('') : "<span style='font-size:12px;color:var(--muted)'>No sections" + (ctx.canManage ? ' - tap + Section' : '') + '</span>';
+    return '<div class="card" style="margin-bottom:12px"><div class="card-head">' + head + '</div><div class="section-chips">' + chips + '</div></div>';
+  }).join('');
+}
+
+/* ---- class ---- */
+function openAddClass(){ editingClass = null; $('classTitle').textContent = 'Add Class'; $('className').value = ''; EV.openModal('modalClass'); }
+function openEditClass(id){
+  editingClass = id; var c = C.filter(function(x){ return x.id === id; })[0];
+  $('classTitle').textContent = 'Edit Class'; $('className').value = c.name; EV.openModal('modalClass');
+}
+function saveClass(){
+  var name = $('className').value.trim(); if (!name) return EV.toast('Enter a class name', 'error');
+  if (C.some(function(x){ return x.id !== editingClass && x.name.toLowerCase() === name.toLowerCase(); })) return EV.toast('That class already exists', 'error');
+  var col = ctx.school.collection('classes');
+  if (!editingClass){
+    col.add({name: name, createdAt: firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ done('Class added'); })
+      .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+    return;
+  }
+  var ops = [function(b){ b.update(col.doc(editingClass), {name: name}); }];
+  O.concat(A).forEach(function(x){
+    if (x.classId === editingClass){
+      var ref = ctx.school.collection(O.indexOf(x) > -1 ? 'offerings' : 'assignments').doc(x.id);
+      ops.push(function(b){ b.update(ref, {className: name}); });
+    }
+  });
+  EV.runBatches(ops).then(function(){ done('Class renamed'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function done(msg){ EV.closeModal('modalClass'); EV.closeModal('modalSection'); EV.toast(msg, 'success'); load(); }
+function duplicateClass(id){
+  var c = C.filter(function(x){ return x.id === id; })[0], n = c.name + ' (Copy)', k = 2;
+  while (C.some(function(x){ return x.name === n; })) n = c.name + ' (Copy ' + (k++) + ')';
+  EV.confirm('Duplicate ' + c.name + '?', 'A new class "' + n + '" is created with the same sections (no subjects or teachers).', 'Duplicate', function(){
+    var ref = ctx.school.collection('classes').doc();
+    var ops = [function(b){ b.set(ref, {name: n, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }];
+    S.filter(function(s){ return s.classId === id; }).forEach(function(s){
+      ops.push(function(b){ b.set(ctx.school.collection('sections').doc(), {classId: ref.id, name: s.name}); });
+    });
+    EV.runBatches(ops).then(function(){ done('Class duplicated'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  });
+}
+function askDeleteClass(id){
+  var c = C.filter(function(x){ return x.id === id; })[0];
+  var secs = S.filter(function(s){ return s.classId === id; }), as = A.filter(function(a){ return a.classId === id; });
+  EV.confirm('Delete ' + c.name + '?', 'This also removes ' + secs.length + ' section(s) and ' + as.length + ' teacher assignment(s). Diary history is kept.', 'Delete', function(){
+    var ops = [function(b){ b.delete(ctx.school.collection('classes').doc(id)); }];
+    secs.forEach(function(s){ ops.push(function(b){ b.delete(ctx.school.collection('sections').doc(s.id)); }); });
+    O.filter(function(o){ return o.classId === id; }).forEach(function(o){ ops.push(function(b){ b.delete(ctx.school.collection('offerings').doc(o.id)); }); });
+    as.forEach(function(a){ ops.push(function(b){ b.delete(ctx.school.collection('assignments').doc(a.id)); }); });
+    EV.runBatches(ops).then(function(){ done('Class deleted'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  });
+}
+
+/* ---- section ---- */
+function openAddSection(classId){ editingSection = null; sectionClassId = classId; $('sectionTitle').textContent = 'Add Section'; $('sectionName').value = ''; EV.openModal('modalSection'); }
+function openEditSection(id){
+  editingSection = id; var s = S.filter(function(x){ return x.id === id; })[0]; sectionClassId = s.classId;
+  $('sectionTitle').textContent = 'Edit Section'; $('sectionName').value = s.name; EV.openModal('modalSection');
+}
+function saveSection(){
+  var name = $('sectionName').value.trim(); if (!name) return EV.toast('Enter a section name', 'error');
+  if (S.some(function(x){ return x.id !== editingSection && x.classId === sectionClassId && x.name.toLowerCase() === name.toLowerCase(); }))
+    return EV.toast('That section already exists in this class', 'error');
+  var col = ctx.school.collection('sections');
+  if (!editingSection){
+    col.add({classId: sectionClassId, name: name}).then(function(){ done('Section added'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+    return;
+  }
+  var ops = [function(b){ b.update(col.doc(editingSection), {name: name}); }];
+  O.forEach(function(x){ if (x.sectionId === editingSection) ops.push(function(b){ b.update(ctx.school.collection('offerings').doc(x.id), {sectionName: name}); }); });
+  A.forEach(function(x){ if (x.sectionId === editingSection) ops.push(function(b){ b.update(ctx.school.collection('assignments').doc(x.id), {sectionName: name}); }); });
+  EV.runBatches(ops).then(function(){ done('Section renamed'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+}
+function askDeleteSection(id){
+  var s = S.filter(function(x){ return x.id === id; })[0], as = A.filter(function(a){ return a.sectionId === id; });
+  EV.confirm('Delete section ' + s.name + '?', 'This also removes ' + as.length + ' teacher assignment(s) in this section. Diary history is kept.', 'Delete', function(){
+    var ops = [function(b){ b.delete(ctx.school.collection('sections').doc(id)); }];
+    O.filter(function(o){ return o.sectionId === id; }).forEach(function(o){ ops.push(function(b){ b.delete(ctx.school.collection('offerings').doc(o.id)); }); });
+    as.forEach(function(a){ ops.push(function(b){ b.delete(ctx.school.collection('assignments').doc(a.id)); }); });
+    EV.runBatches(ops).then(function(){ done('Section deleted'); }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
+  });
+}
+</script>
+</body></html>

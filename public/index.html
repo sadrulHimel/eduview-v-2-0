@@ -1,122 +1,268 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#004d65">
 <title>School Diary</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="brand.js"></script>
+<script src="update-btn.js"></script>
 <style>
-body{margin:0;background:#f0f2f8;font-family:'DM Sans',sans-serif;color:#222;display:flex;justify-content:center}
-.wrap{width:100%;max-width:480px;padding:16px}
-h1{color:#1a237e;margin:8px 0 0;font-size:24px}
-.sub{color:#666;margin:0 0 16px}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
-select,input{width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:1px solid #c5cae9;border-radius:10px;font:inherit;font-size:16px;background:#fff}
-button{background:#1a237e;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
-.nav{display:flex;gap:8px}.nav input{flex:1;margin:0}
-.subj{font-weight:700;color:#1a237e}
-.lbl{font-size:12px;color:#777;margin-top:8px}
-.txt{white-space:pre-wrap}
-.by{font-size:12px;color:#888;margin-top:6px}
-#foot{text-align:center;font-size:13px}
-a{color:#1a237e}
-</style></head><body>
-<div class="wrap">
-  <h1 id="title">School Diary</h1>
-  <p class="sub">Daily classwork and homework</p>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--b1:#004d65;--b2:#06222d;--ink:#14213d;--muted:#667085;--line:#e6eaf2;--bg:#f3f6fb;--card:#fff;--gold:#ffd54f}
+@supports (color:color-mix(in srgb,red,blue)){:root{--b2:color-mix(in srgb,var(--b1) 52%,#000)}}
+body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);overflow-x:hidden}
+#pageLoader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;background:linear-gradient(160deg,#10243a,#0a1624);transition:opacity .25s}
+#pageLoader.hide{opacity:0;pointer-events:none}
+#pageLoader{opacity:0;pointer-events:none}
+#pageLoader.show{opacity:1;pointer-events:auto}
+.ld-tile{width:76px;height:76px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(0,0,0,.28);margin-bottom:14px;overflow:hidden}
+.ld-tile img{width:78%;height:78%;object-fit:contain}
+.ld-name{font-family:'DM Serif Display',serif;font-size:22px;color:#fff}
+.ld-sub{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px;letter-spacing:.04em}
+.ld-bar{width:90px;height:3px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:20px;overflow:hidden}
+.ld-fill{height:100%;width:0;background:var(--gold);border-radius:9px;animation:ld 1s ease forwards}
+@keyframes ld{to{width:100%}}
+.page{display:none}.page.active{display:block;animation:up .3s ease}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;background:linear-gradient(155deg,var(--b1),var(--b2));color:#fff;padding:20px 20px 64px;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero::before{width:260px;height:260px;right:-90px;top:-90px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
+.hero::after{width:200px;height:200px;left:-70px;bottom:-60px;background:radial-gradient(circle,rgba(255,213,79,.22),transparent 70%)}
+.brand-row{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
+.logo-tile{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--b1);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:20px;overflow:hidden;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.logo-tile img{width:100%;height:100%;object-fit:cover}
+.school{font-weight:700;font-size:15px;line-height:1.2}
+.tag{font-size:11px;opacity:.65;margin-top:2px;letter-spacing:.03em}
+.hello{position:relative;z-index:1;margin-top:26px}
+.date-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:600}
+.date-pill i{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.hello h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:32px;line-height:1.1;margin:12px 0 6px}
+.hello p{font-size:13px;opacity:.78;line-height:1.5;max-width:300px}
+.wave{position:absolute;left:0;bottom:-1px;width:100%;height:34px;display:block}
+.main{padding:0 16px 8px;position:relative}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-30px;position:relative;z-index:2}
+.stat{background:var(--card);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:0 8px 22px rgba(16,36,58,.10)}
+.stat b{display:block;font-size:22px;font-weight:700;color:var(--b1);line-height:1.1}
+.stat span{font-size:10.5px;color:var(--muted);font-weight:600}
+.cta{position:relative;overflow:hidden;width:100%;margin-top:14px;border:none;border-radius:22px;padding:18px;display:flex;align-items:center;gap:14px;color:#fff;cursor:pointer;text-align:left;font-family:inherit;background:linear-gradient(135deg,var(--b1),var(--b2));box-shadow:0 12px 28px rgba(16,36,58,.25)}
+.cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-18deg);animation:shine 3.6s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.cta-ic{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.cta-t{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.cta-s{font-size:12px;opacity:.8;margin-top:3px}
+.cta-go{margin-left:auto;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--b1);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex-shrink:0}
+.sec{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin:22px 2px 10px}
+.rail{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}
+.rail::-webkit-scrollbar{display:none}
+.cls{flex:0 0 150px;position:relative;overflow:hidden;background:var(--card);border-radius:18px;padding:14px 14px 14px 18px;border:1px solid var(--line);cursor:pointer;text-align:left;font-family:inherit;box-shadow:0 4px 14px rgba(16,36,58,.06)}
+.cls::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--b1))}
+.cls-a{font-size:12px;color:var(--muted);font-weight:600}
+.cls-b{font-size:17px;font-weight:700;margin:2px 0 8px;color:var(--ink)}
+.cls-n{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#eef2f7;color:var(--muted)}
+.cls-n.on{background:#e6f6ea;color:#1b7a3a}
+.cls-n.on::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e}
+.finder{width:100%;margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px dashed #c9d3e3;border-radius:16px;padding:14px 16px;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.finder span:last-child{margin-left:auto;color:var(--muted);font-size:20px}
+.staff{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.staff-h{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:10px}
+.staff-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbtn{display:flex;align-items:center;gap:10px;background:#f6f8fc;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;cursor:pointer;text-align:left}
+.sbtn i{font-style:normal;font-size:22px}
+.sbtn b{display:block;font-size:13px;color:var(--ink)}
+.sbtn small{font-size:10.5px;color:var(--muted)}
+.notice{margin-top:14px;background:#fff8e1;color:#8d6e00;border-radius:16px;padding:16px;text-align:center;font-weight:600;font-size:14px}
+footer{text-align:center;padding:22px 16px 28px;font-size:12px;color:var(--muted)}
+footer a{color:var(--b1);font-weight:600;text-decoration:none}
+footer img{width:16px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:4px}
+.p-head{background:linear-gradient(155deg,var(--b1),var(--b2));color:#fff;padding:16px 18px 22px}
+.p-back{background:none;border:none;color:rgba(255,255,255,.85);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px}
+.p-head h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px}
+.p-head p{font-size:13px;opacity:.75;margin-top:2px}
+.p-body{padding:14px}
+.p-search{width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:14px;font-family:inherit;font-size:14px;background:#fff;outline:none;color:var(--ink);margin-bottom:14px}
+.p-search:focus{border-color:var(--b1)}
+.grp{margin-bottom:14px}
+.grp-t{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.sec-item{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:8px}
+.sec-item:active{background:#f5f8fc}
+.si-n{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--b1),var(--b2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0;text-align:center;line-height:1.1}
+.si-c{font-size:16px;font-weight:700}
+.si-s{font-size:12px;color:var(--muted);margin-top:2px}
+.si-go{margin-left:auto;color:var(--b1);font-size:24px;font-weight:700}
+</style>
+</head><body>
 
-  <div id="offBox" class="card" style="display:none">The diary is not available right now.</div>
+<div id="pageLoader">
+  <div class="ld-tile"><img src="Images/Edu_view_favicon-192.webp" alt=""></div>
+  <div class="ld-name">EduView</div><div class="ld-sub">Smart Diary System</div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+</div>
 
-  <div id="main" style="display:none">
-    <div class="card">
-      <select id="cls"></select>
-      <select id="sec"></select>
-      <div class="nav">
-        <button id="prev">&lt;</button>
-        <input type="date" id="date">
-        <button id="next">&gt;</button>
+<div class="app">
+  <div class="page active" id="pageHome">
+    <header class="hero">
+      <div class="brand-row">
+        <div class="logo-tile" id="logoTile">E</div>
+        <div><div class="school" id="schoolName">School Diary</div><div class="tag">Smart Diary System</div></div>
       </div>
-    </div>
-    <div id="out"></div>
+      <div class="hello">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="date-pill"><i></i><span id="datePill"></span></span><span id="evUpdSlot"></span></div>
+        <h1 id="greet">Hello</h1>
+        <p>See what was taught and what is due, updated live by your child's teachers.</p>
+      </div>
+      <svg class="wave" viewBox="0 0 480 34" preserveAspectRatio="none"><path d="M0 34V16C80 0 160 0 240 12s160 20 240 4v18z" fill="#f3f6fb"/></svg>
+    </header>
+
+    <main class="main">
+      <div class="stats" id="stats">
+        <div class="stat"><b id="stEntries">–</b><span>Entries today</span></div>
+        <div class="stat"><b id="stClasses">–</b><span>Classes covered</span></div>
+        <div class="stat"><b id="stTeachers">–</b><span>Teachers posted</span></div>
+      </div>
+      <div id="diaryOffMsg" class="notice" style="display:none">The diary is not available right now.</div>
+      <button class="cta" id="viewBtn" onclick="openDiary()">
+        <span class="cta-ic">📖</span>
+        <span><div class="cta-t">View Today's Diary</div><div class="cta-s" id="ctaSub">Browse entries, classwork &amp; homework</div></span>
+        <span class="cta-go">›</span>
+      </button>
+      <section id="recentWrap" style="display:none"><div class="sec">Your classes</div><div class="rail" id="rail"></div></section>
+      <button class="finder" id="finder" onclick="showPicker()"><span>🔍</span><span>Find your child's class</span><span>›</span></button>
+      <section class="staff">
+        <div class="staff-h">🔒 School staff</div>
+        <div class="staff-row">
+          <button class="sbtn" onclick="goToStaff('admin')"><i>🛡️</i><span><b>Admin Login</b><small>Manage school</small></span></button>
+          <button class="sbtn" onclick="goToStaff('teacher')"><i>👩‍🏫</i><span><b>Teacher Login</b><small>Post diary</small></span></button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div id="websiteLine" style="display:none;margin-bottom:6px"><a id="websiteLink" href="eduview-diary.web.app/nascd.html" target="_blank" rel="noopener">Visit school website</a></div>
+      <img src="Images/Edu_view_favicon-192.webp" alt="">© <span id="yr"></span> EduView
+    </footer>
   </div>
-  <p id="foot"><a href="login.html">Staff login</a></p>
+
+  <div class="page" id="pagePicker">
+    <div class="p-head"><button class="p-back" onclick="showPage('pageHome')">← Back</button><h2>Choose your class</h2><p>Select your child's class and section</p></div>
+    <div class="p-body">
+      <input class="p-search" id="pSearch" type="text" placeholder="🔍  Search class or section…" oninput="buildSections(this.value)">
+      <div id="groups"></div>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="school-config.js"></script>
 <script>
+const PAGES = {superadmin:'admin.html', principal:'principal.html', vp:'vp.html', coordinator:'coordinator.html', teacher:'teacher.html'};
+const RECENT_KEY = 'eduview_recent_sections', CACHE_KEY = 'ev_pub_' + SCHOOL_ID, COLORS = ['#3949ab','#0277bd','#2e7d32','#6a1b9a'];
 firebase.initializeApp(FIREBASE_CONFIG);
-var school = firebase.firestore().collection('schools').doc(SCHOOL_ID);
-var C=[], S=[];
-function $(id){ return document.getElementById(id); }
-function byName(a,b){ return (a.name||'').localeCompare(b.name||'', undefined, {numeric:true}); }
-function fmt(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
-function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-function recall(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+const db = firebase.firestore(), school = db.collection('schools').doc(SCHOOL_ID);
+let curUser = null, allClasses = [], allSections = [], shown = [], diaryOn = true, todayRows = [];
+firebase.auth().onAuthStateChanged(function(u){ curUser = u; });
+const $ = function(id){ return document.getElementById(id); };
+evTint($('pageLoader'));
+const ldT = setTimeout(function(){ $('pageLoader').classList.add('show'); }, 300);
 
-school.get().then(function(d){
-  var x = d.data() || {};
-  if (x.name) { $('title').textContent = x.name; document.title = x.name + ' Diary'; }
-  if ((x.features || {}).diary === false) { $('offBox').style.display='block'; return; }
-  return Promise.all([school.collection('classes').get(), school.collection('sections').get()]).then(function(r){
-    r[0].forEach(function(d){ var o=d.data(); o.id=d.id; C.push(o); });
-    r[1].forEach(function(d){ var o=d.data(); o.id=d.id; S.push(o); });
-    C.sort(byName); S.sort(byName);
-    $('main').style.display='block';
-    $('date').value = fmt(new Date());
-    fillClasses();
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function showPage(id){ document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); }); $(id).classList.add('active'); window.scrollTo(0, 0); }
+function getRecent(){ try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch(e){ return []; } }
+function goTo(item){
+  let list = getRecent().filter(function(r){ return r.id !== item.id; }); list.unshift({id:item.id, clsName:item.clsName, secName:item.secName});
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3))); } catch(e){}
+  location.href = 'parents.html?s=' + encodeURIComponent(item.id);
+}
+function goRecent(i){ goTo(getRecent()[i]); }
+function openDiary(){ const r = getRecent(); if (r.length) goTo(r[0]); else showPicker(); }
+function showPicker(){ $('pSearch').value = ''; buildSections(''); showPage('pagePicker'); }
+
+function applySchool(d){
+  const name = d.shortName || d.name || 'School Diary';
+  document.title = name + ' - Diary'; $('schoolName').textContent = d.name || name;
+  const init = (d.name || 'E').charAt(0).toUpperCase(); $('logoTile').textContent = init;
+  if (d.logoUrl){ const img = new Image(); img.alt = 'logo'; img.onload = function(){ $('logoTile').textContent = ''; $('logoTile').appendChild(img); }; img.src = d.logoUrl; }
+  const color = d.brandColor || '#004d65';
+  if (/^#[0-9a-fA-F]{6}$/.test(color)){ document.documentElement.style.setProperty('--b1', color); document.querySelector('meta[name="theme-color"]').setAttribute('content', color); }
+  if (d.website){ $('websiteLink').href = d.website; $('websiteLine').style.display = 'block'; }
+  diaryOn = (d.features || {}).diary !== false;
+  $('diaryOffMsg').style.display = diaryOn ? 'none' : 'block';
+  $('viewBtn').style.display = diaryOn ? 'flex' : 'none'; $('finder').style.display = diaryOn ? 'flex' : 'none'; $('stats').style.display = diaryOn ? 'grid' : 'none';
+}
+function renderStats(){
+  const e = todayRows.filter(function(x){ return !x.noClass; });
+  $('stEntries').textContent = e.length;
+  $('stClasses').textContent = new Set(e.map(function(x){ return x.classId; })).size;
+  $('stTeachers').textContent = new Set(e.map(function(x){ return x.teacherUid; })).size;
+  $('ctaSub').textContent = e.length ? e.length + ' entries posted today' : 'Browse entries, classwork & homework';
+  const recent = getRecent(), wrap = $('recentWrap');
+  if (!recent.length || !diaryOn){ wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  $('rail').innerHTML = recent.map(function(r, i){
+    const n = e.filter(function(x){ return x.sectionId === r.id; }).length;
+    return '<button class="cls" style="--c:' + COLORS[i % 4] + '" onclick="goRecent(' + i + ')"><div class="cls-a">' + esc(r.clsName) + '</div><div class="cls-b">' + esc(r.secName) +
+      '</div><span class="cls-n' + (n ? ' on' : '') + '">' + (n ? n + ' new today' : 'No entry yet') + '</span></button>';
+  }).join('');
+}
+function buildSections(filter){
+  const q = (filter || '').toLowerCase().trim(), grouped = {}; shown = [];
+  allSections.forEach(function(s){
+    const c = allClasses.find(function(x){ return x.id === s.classId; }), cn = c ? c.name : 'Other';
+    (grouped[cn] = grouped[cn] || []).push({id:s.id, clsName:cn, secName:s.name || s.id});
   });
-}).catch(function(){ $('offBox').textContent='Could not load. Please try again.'; $('offBox').style.display='block'; });
-
-function opt(sel, arr, label){
-  sel.textContent='';
-  var o=document.createElement('option'); o.value=''; o.textContent=label; sel.appendChild(o);
-  arr.forEach(function(x){ var p=document.createElement('option'); p.value=x.id; p.textContent=x.name; sel.appendChild(p); });
+  let h = '';
+  Object.keys(grouped).sort(function(a, b){ return a.localeCompare(b, undefined, {numeric:true}); }).forEach(function(g){
+    const items = grouped[g].filter(function(s){ return !q || s.clsName.toLowerCase().indexOf(q) > -1 || s.secName.toLowerCase().indexOf(q) > -1; })
+      .sort(function(a, b){ return a.secName.localeCompare(b.secName); });
+    if (!items.length) return;
+    h += '<div class="grp"><div class="grp-t">' + esc(g) + '</div>' + items.map(function(s){
+      shown.push(s);
+      return '<div class="sec-item" onclick="goTo(shown[' + (shown.length - 1) + '])"><div class="si-n">' + esc(s.clsName.replace(/^Class\s*/i, '')) + '</div>' +
+        '<div><div class="si-c">' + esc(s.clsName) + '</div><div class="si-s">' + esc(s.secName) + '</div></div><span class="si-go">›</span></div>';
+    }).join('') + '</div>';
+  });
+  $('groups').innerHTML = h || '<div style="text-align:center;color:var(--muted);padding:30px 0">' + (allSections.length ? 'No match found' : 'No classes have been added yet') + '</div>';
 }
-function fillClasses(){
-  opt($('cls'), C, 'Select class');
-  var c = recall('ev_cls');
-  if (C.some(function(x){return x.id===c;})) $('cls').value = c;
-  fillSections();
+async function goToStaff(kind){
+  if (curUser){
+    try {
+      const s = (await school.collection('staff').doc(curUser.uid).get()).data();
+      if (s && s.active){
+        const want = kind === 'teacher' ? ['teacher'] : ['superadmin','vp','principal','coordinator'];
+        const r = want.find(function(x){ return (s.roles || []).indexOf(x) > -1; });
+        if (r){ try { localStorage.setItem('ev_lastRole', r); } catch(e){} location.href = PAGES[r]; return; }
+      }
+    } catch(e){}
+  }
+  location.href = 'login.html';
 }
-function fillSections(){
-  opt($('sec'), S.filter(function(x){return x.classId===$('cls').value;}), 'Select section');
-  var s = recall('ev_sec');
-  if (S.some(function(x){return x.id===s && x.classId===$('cls').value;})) $('sec').value = s;
-  show();
-}
-$('cls').onchange = function(){ store('ev_cls',$('cls').value); store('ev_sec',''); fillSections(); };
-$('sec').onchange = function(){ store('ev_sec',$('sec').value); show(); };
-$('date').onchange = show;
-function shift(n){
-  var p=$('date').value.split('-'); var d=new Date(p[0],p[1]-1,+p[2]+n);
-  $('date').value = fmt(d); show();
-}
-$('prev').onclick=function(){ shift(-1); };
-$('next').onclick=function(){ shift(1); };
-
-function note(t){ var p=document.createElement('div'); p.className='card'; p.textContent=t; $('out').textContent=''; $('out').appendChild(p); }
-function show(){
-  var sec=$('sec').value, date=$('date').value;
-  if (!sec) return note('Choose a class and section.');
-  if (!date) return note('Choose a date.');
-  note('Loading...');
-  school.collection('diary').where('sectionId','==',sec).where('date','==',date).get().then(function(snap){
-    var E=[]; snap.forEach(function(d){ E.push(d.data()); });
-    if (!E.length) return note('No diary for this day.');
-    E.sort(function(a,b){ return (a.subjectName||'').localeCompare(b.subjectName||''); });
-    $('out').textContent='';
-    E.forEach(function(x){
-      var c=document.createElement('div'); c.className='card';
-      var s=document.createElement('div'); s.className='subj'; s.textContent=x.subjectName; c.appendChild(s);
-      if (x.classwork){ var l=document.createElement('div'); l.className='lbl'; l.textContent='Classwork'; c.appendChild(l);
-        var t=document.createElement('div'); t.className='txt'; t.textContent=x.classwork; c.appendChild(t); }
-      if (x.homework){ var l2=document.createElement('div'); l2.className='lbl'; l2.textContent='Homework'; c.appendChild(l2);
-        var t2=document.createElement('div'); t2.className='txt'; t2.textContent=x.homework; c.appendChild(t2); }
-      var b=document.createElement('div'); b.className='by'; b.textContent='By '+(x.teacherName||''); c.appendChild(b);
-      $('out').appendChild(c);
-    });
-  }).catch(function(){ note('Could not load the diary. Please try again.'); });
-}
+function hideLoader(){ clearTimeout(ldT); const l = $('pageLoader'); l.classList.remove('show'); l.classList.add('hide'); }
+(async function init(){
+  const now = new Date(), hr = now.getHours();
+  $('greet').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ' 👋';
+  $('datePill').textContent = 'Live · ' + now.toLocaleDateString('en-US', {weekday:'long', day:'numeric', month:'short'});
+  $('yr').textContent = now.getFullYear();
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch(e){}
+  if (cached){
+    allClasses = cached.classes || []; allSections = cached.sections || [];
+    applySchool(cached.school || {}); renderStats(); hideLoader();       // instant paint from the last visit
+  }
+  const safe = function(p){ return p.catch(function(){ return null; }); };
+  const r = await Promise.all([safe(school.get()), safe(school.collection('classes').get()), safe(school.collection('sections').get()),
+    safe(school.collection('diary').where('date', '==', iso(now)).get())]);
+  const d = r[0] ? (r[0].data() || {}) : (cached ? cached.school : {});
+  applySchool(d);
+  if (r[1]) allClasses = r[1].docs.map(function(x){ return Object.assign({id:x.id}, x.data()); });
+  if (r[2]) allSections = r[2].docs.map(function(x){ return Object.assign({id:x.id}, x.data()); });
+  todayRows = r[3] ? r[3].docs.map(function(x){ return x.data(); }) : [];
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({school:d, classes:allClasses, sections:allSections})); } catch(e){}
+  renderStats(); hideLoader();
+})();
 </script>
 </body></html>
