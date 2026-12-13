@@ -54,6 +54,10 @@ function rolesError(roles){
   return '';
 }
 
+function modRow(id, icon, name, sub, on){
+  return '<div class="mod-row"><div class="mod-ic">' + icon + '</div><div class="mod-tx"><b>' + name + '</b><small>' + sub + '</small></div>' +
+    '<label class="sw"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><i></i></label></div>';
+}
 function build(){
   var d = ctx.schoolDoc, f = d.features || {};
   $('app').innerHTML =
@@ -68,9 +72,11 @@ function build(){
     '<button class="btn-primary full" onclick="saveProfile()">\uD83D\uDCBE Save School Profile</button></div>' +
 
     '<div class="settings-section"><div class="settings-section-title">\uD83E\uDDE9 Modules</div>' +
-    '<div class="check-item"><input type="checkbox" id="fDiary"' + (f.diary !== false ? ' checked' : '') + '><label for="fDiary">Digital Diary</label></div>' +
-    '<div class="check-item"><input type="checkbox" id="fLeave"' + (f.leave !== false ? ' checked' : '') + '><label for="fLeave">Leave Management</label></div>' +
-    '<div class="hint-text">Turning a module off hides it for everyone. Saved records are kept.</div></div>' +
+    modRow('fDiary', '\uD83D\uDCD3', 'Digital Diary', 'Teachers post daily classwork and homework', f.diary !== false) +
+    modRow('fLeave', '\uD83C\uDFD6\uFE0F', 'Leave Management', 'Apply for, approve and track staff leave', f.leave !== false) +
+    modRow('fResults', '\uD83D\uDCDD', 'Results', 'Exams, marks entry and report cards', f.results === true) +
+    '<div id="resultsOpen" style="' + (f.results === true ? '' : 'display:none') + '"><button class="mod-open" onclick="location.href=\'results-admin.html\'"><span>Open Results</span><span>&rsaquo;</span></button></div>' +
+    '<div class="hint-text" style="margin-top:8px">Turning a module off hides it for everyone. Saved records are kept.</div></div>' +
     
     // Admin Management, Wings and Leave policy moved to administration.html
 
@@ -88,6 +94,7 @@ function build(){
   $('pLogo').oninput = showLogo;
   $('fDiary').onchange = function(){ setFeature('diary', this); };
   $('fLeave').onchange = function(){ setFeature('leave', this); };
+  $('fResults').onchange = function(){ setFeature('results', this); };
 }
 function showLogo(){
   var box = $('logoPrev'), url = $('pLogo').value.trim(), init = ($('pName').value || 'E').charAt(0).toUpperCase();
@@ -112,7 +119,7 @@ function saveProfile(){
   }).catch(function(e){ EV.toast('Error: ' + e.code, 'error'); }); 
 }
 function setFeature(key, box){
-  var val = box.checked, name = key === 'diary' ? 'Digital Diary' : 'Leave Management';
+  var val = box.checked, name = key === 'diary' ? 'Digital Diary' : key === 'leave' ? 'Leave Management' : 'Results';
   box.checked = !val;
   EV.confirm('Turn ' + name + ' ' + (val ? 'ON' : 'OFF') + '?',
     val ? 'It will become available to everyone.' : 'It will be hidden for everyone. Saved records are kept.',
@@ -123,7 +130,10 @@ function setFeature(key, box){
       Log.add(batch, ctx, {module:'settings', action:'update', targetType:'module', targetId:key,
         summary:'Module ' + name + ' turned ' + (val ? 'ON' : 'OFF'),
         before:{module:name, state:val ? 'OFF' : 'ON'}, after:{module:name, state:val ? 'ON' : 'OFF'}});
-      batch.commit().then(function(){ box.checked = val; EV.toast(name + ' ' + (val ? 'ON' : 'OFF'), 'success'); })
+      batch.commit().then(function(){
+        box.checked = val; EV.toast(name + ' ' + (val ? 'ON' : 'OFF'), 'success');
+        if (key === 'results'){ var ro = $('resultsOpen'); if (ro) ro.style.display = val ? '' : 'none'; try { localStorage.removeItem('ev_shell_' + SCHOOL_ID); } catch(e){} }
+      })
         .catch(function(e){ EV.toast('Error: ' + e.code, 'error'); });
     });
 }

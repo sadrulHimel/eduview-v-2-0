@@ -5,6 +5,23 @@ var HOME_CFG = {
   principal:  {actions:[['\uD83D\uDC65','Teachers','teachers.html'],['\uD83C\uDFEB','Classes','classes.html'],['\uD83D\uDCCA','Report','report.html',1],['\uD83D\uDCDA','Subjects','subjects.html']], approvals:true, apply:false}
 };
 
+/* ---- shared dashboard blocks (same look for every role) ---- */
+function homeSubm(submitted, pending, href){
+  var total = submitted + pending, pct = total ? Math.round(submitted / total * 100) : 0;
+  return '<div class="sec-title">Today\'s Submissions</div><div class="card tdy" onclick="location.href=\'' + href + '\'">' +
+    '<div class="ring" style="--p:' + pct + '"><span>' + pct + '%</span></div>' +
+    '<div class="tdy-tx"><div class="tdy-row"><i style="background:#43a047"></i><b>' + submitted + '</b> submitted</div>' +
+    '<div class="tdy-row"><i style="background:var(--warning)"></i><b>' + pending + '</b> pending</div>' +
+    '<div class="tdy-sub">' + total + ' diary entr' + (total === 1 ? 'y' : 'ies') + ' expected today</div></div><span class="tdy-go">&rsaquo;</span></div>';
+}
+function homeCov(rows){
+  return '<div class="sec-title">Class coverage today</div><div class="card covcard">' + rows.map(function(k){
+    var p = k.total ? Math.round(k.done / k.total * 100) : 0, c = p >= 100 ? 'full' : p > 0 ? 'part' : 'none';
+    return '<div class="cv"><div class="cv-top"><span>' + EV.esc(k.name) + '</span><span class="cv-n ' + c + '">' + k.done + '/' + k.total + '</span></div>' +
+      '<div class="cv-bar"><div class="cv-fill ' + c + '" style="width:' + p + '%"></div></div></div>';
+  }).join('') + '</div>';
+}
+
 function initHome(role){
   EV.init({page:'home', allowed:[role], ready:function(c){
     if (role === 'vp' || role === 'coordinator' || role === 'principal') buildHomeVC(c); else buildHome(c, HOME_CFG[role]);
@@ -23,15 +40,13 @@ function buildHome(ctx, cfg){
   var h = '<div class="welcome-strip" style="background:linear-gradient(135deg,var(--navy),var(--accent))">' +
     '<div class="welcome-greeting">' + greet + ', ' + esc(first) + ' \uD83D\uDC4B</div>' +
     '<div class="welcome-date">' + esc(dateStr) + ' &middot; ' + esc(EV.LABELS[ctx.role]) + '</div></div>';
-  h += '<div class="qa-grid">' + cfg.actions.map(function(a){
+  h += '<div class="qa-grid">' + (cfg.modules && resultsOn ? cfg.actions.concat([['\uD83D\uDCDD','Results','results-admin.html']]) : cfg.actions).map(function(a){
     return '<button class="qa' + (a[3] ? ' primary' : '') + '" onclick="location.href=\'' + a[2] + '\'">' + a[0] + ' ' + a[1] + '</button>';
   }).join('') + '</div>';
-  if (cfg.modules) h += '<div class="card" style="cursor:pointer" onclick="location.href=\'settings.html\'"><div class="card-title" style="margin-bottom:8px">Modules</div>' +
-    '<span class="mod-pill ' + (diaryOn ? 'mod-on' : 'mod-off') + '">Digital Diary ' + (diaryOn ? 'ON' : 'OFF') + '</span>' +
-    '<span class="mod-pill ' + (leaveOn ? 'mod-on' : 'mod-off') + '">Leave ' + (leaveOn ? 'ON' : 'OFF') + '</span>' +
-    '<span class="mod-pill ' + (resultsOn ? 'mod-on' : 'mod-off') + '">Results ' + (resultsOn ? 'ON' : 'OFF') + '</span></div>' +
-    '<button class="wide-btn" onclick="location.href=\'results-admin.html\'">\uD83D\uDCDD Results</button>';
-  h += '<div class="sec-title" style="margin-top:4px">Summary</div><div class="metrics">' +
+  function modTile(icon, name, on){ return '<div class="mod-tile ' + (on ? 'on' : 'off') + '"><span class="mi">' + icon + '</span><b>' + name + '</b><small>' + (on ? 'ON' : 'OFF') + '</small></div>'; }
+  if (cfg.modules) h += '<div class="card mod-card" onclick="location.href=\'settings.html\'"><div class="mod-head"><div class="card-title">Modules</div><span class="mod-link">Manage &rsaquo;</span></div>' +
+    '<div class="mod-grid">' + modTile('\uD83D\uDCD3', 'Diary', diaryOn) + modTile('\uD83C\uDFD6\uFE0F', 'Leave', leaveOn) + modTile('\uD83D\uDCDD', 'Results', resultsOn) + '</div></div>';
+  h += '<div class="sec-title" style="margin-top:4px">Summary</div><div class="metrics home-sum">' +
     '<div class="metric" onclick="location.href=\'classes.html\'"><div class="metric-icon">\uD83C\uDFEB</div><div class="metric-val" id="mClasses">&mdash;</div><div class="metric-lbl">Classes &rsaquo;</div></div>' +
     '<div class="metric" onclick="location.href=\'teachers.html\'"><div class="metric-icon">\uD83D\uDC69\u200D\uD83C\uDFEB</div><div class="metric-val" id="mTeachers">&mdash;</div><div class="metric-lbl">Teachers &rsaquo;</div></div>' +
     '<div class="metric" onclick="location.href=\'subjects.html\'"><div class="metric-icon">\uD83D\uDCDA</div><div class="metric-val" id="mSubjects">&mdash;</div><div class="metric-lbl">Subjects &rsaquo;</div></div>' +
@@ -69,9 +84,7 @@ function buildHome(ctx, cfg){
     var scoped = assigns.filter(function(a){ return inScope(a.classId); });
     var done = {}; entries.forEach(function(e){ done[e.assignmentId] = 1; });
     var submitted = scoped.filter(function(a){ return done[a.id]; }).length, pending = scoped.length - submitted;
-    var b = '<div class="sec-title">Today\'s Submissions</div><div class="card"><div class="subm" onclick="location.href=\'report.html\'">' +
-      '<div><div class="subm-n" style="color:#43a047">' + submitted + '</div><div class="subm-l">Submitted</div></div>' +
-      '<div><div class="subm-n" style="color:var(--warning)">' + pending + '</div><div class="subm-l">Pending</div></div></div></div>';
+    var b = homeSubm(submitted, pending, 'report.html');
     var cover = {}; (offers || []).forEach(function(o){
       if (!inScope(o.classId)) return;
       if (!assigns.some(function(a){ return a.sectionId === o.sectionId && a.subjectId === o.subjectId; })) cover[o.id] = 1;
@@ -86,10 +99,7 @@ function buildHome(ctx, cfg){
     });
     var rows = Object.keys(perClass).map(function(k){ return perClass[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name, undefined, {numeric:true}); });
     if (rows.length){
-      b += '<div class="sec-title">Class coverage today</div>' + rows.map(function(k){
-        return '<div class="cov"><div class="cov-top"><span>' + esc(k.name) + '</span><span>' + k.done + '/' + k.total + '</span></div>' +
-          '<div class="cov-bar"><div class="cov-fill" style="width:' + (k.total ? Math.round(k.done / k.total * 100) : 0) + '%"></div></div></div>';
-      }).join('');
+      b += homeCov(rows);
     }
     document.getElementById('diaryBlocks').innerHTML = b;
   });
@@ -129,7 +139,7 @@ function buildHomeVC(ctx){
   if (leaveOn) h += '<div class="sec-title">Leave Requests</div><div id="lrBox"></div>' +
     '<div class="see-more"><button onclick="location.href=\'leave-requests.html\'">See more &rsaquo;</button></div>';
 
-  h += '<div class="sec-title">Summary</div><div class="metrics">' +
+  h += '<div class="sec-title">Summary</div><div class="metrics home-sum">' +
     '<div class="metric" onclick="location.href=\'report.html#diary\'"><div class="metric-icon">\uD83D\uDCD3</div><div class="metric-val" id="mDiary">&mdash;</div><div class="metric-lbl">Diary Today &rsaquo;</div></div>' +
     '<div class="metric" onclick="location.href=\'report.html#leave\'"><div class="metric-icon">\uD83C\uDFD6\uFE0F</div><div class="metric-val" id="mLeave">&mdash;</div><div class="metric-lbl">Teachers on Leave &rsaquo;</div></div>' +
     '<div class="metric" onclick="location.href=\'subjects.html\'"><div class="metric-icon">\uD83D\uDCDA</div><div class="metric-val" id="mSubjects">&mdash;</div><div class="metric-lbl">Subjects &rsaquo;</div></div>' +
@@ -164,9 +174,7 @@ function buildHomeVC(ctx){
     var scoped = assigns.filter(function(a){ return inScope(a.classId); });
     var done = {}; entries.forEach(function(e){ done[e.assignmentId] = 1; });
     var submitted = scoped.filter(function(a){ return done[a.id]; }).length, pending = scoped.length - submitted;
-    var b = '<div class="sec-title">Today\'s Submissions</div><div class="card"><div class="subm" onclick="location.href=\'report.html#diary\'">' +
-      '<div><div class="subm-n" style="color:#43a047">' + submitted + '</div><div class="subm-l">Submitted</div></div>' +
-      '<div><div class="subm-n" style="color:var(--warning)">' + pending + '</div><div class="subm-l">Pending</div></div></div></div>';
+    var b = homeSubm(submitted, pending, 'report.html#diary');
     var unassigned = (offers || []).filter(function(o){
       return inScope(o.classId) && !assigns.some(function(a){ return a.sectionId === o.sectionId && a.subjectId === o.subjectId; });
     }).length;
@@ -178,10 +186,7 @@ function buildHomeVC(ctx){
       k.total++; if (done[a.id]) k.done++;
     });
     var rows = Object.keys(perClass).map(function(k){ return perClass[k]; }).sort(function(a, c){ return a.name.localeCompare(c.name, undefined, {numeric:true}); });
-    if (rows.length) b += '<div class="sec-title">Class coverage today</div>' + rows.map(function(k){
-      return '<div class="cov"><div class="cov-top"><span>' + esc(k.name) + '</span><span>' + k.done + '/' + k.total + '</span></div>' +
-        '<div class="cov-bar"><div class="cov-fill" style="width:' + (k.total ? Math.round(k.done / k.total * 100) : 0) + '%"></div></div></div>';
-    }).join('');
+    if (rows.length) b += homeCov(rows);
     document.getElementById('diaryBlocks').innerHTML = b;
   });
 }
