@@ -1151,14 +1151,22 @@ function buildResultsReport(ctx){
     var st = document.getElementById('rpTabSet');
     st.style.display = t === 'set' ? '' : 'none';
     if (t === 'set' && !st.firstChild){
+      var ph = document.createElement('div');
+      ph.className = 'card'; ph.innerHTML = '<div class="hint-text" style="padding:18px 4px;text-align:center">Loading report settings&hellip;</div>';
+      st.appendChild(ph);
       var fr = document.createElement('iframe');
       fr.src = 'results-settings.html'; fr.setAttribute('title', 'Report settings');
-      fr.style.cssText = 'width:100%;height:70vh;border:0;display:block;background:transparent';
+      fr.style.cssText = 'width:100%;height:0;border:0;display:block;background:transparent;visibility:hidden';
       fr.onload = function(){
         try {
-          var d = fr.contentDocument, fit = function(){ fr.style.height = Math.max(300, d.documentElement.scrollHeight) + 'px'; };
-          fit(); new fr.contentWindow.ResizeObserver(fit).observe(d.body);
-        } catch(e){}
+          var d = fr.contentDocument, tries = 0;
+          var fit = function(){ fr.style.height = Math.max(300, d.documentElement.scrollHeight) + 'px'; };
+          new fr.contentWindow.ResizeObserver(fit).observe(d.body);
+          (function waitReady(){                       // show the frame only once the settings form has drawn
+            if (d.querySelector('#app .card, #app .field') || ++tries > 100){ fit(); fr.style.visibility = 'visible'; ph.remove(); }
+            else setTimeout(waitReady, 150);
+          })();
+        } catch(e){ fr.style.height = '82vh'; fr.style.visibility = 'visible'; ph.remove(); }
       };
       st.appendChild(fr);
     }

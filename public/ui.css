@@ -340,6 +340,6 @@
 .warn{background:#fff8e6;border:1px solid #ffe2a8;border-left:1px solid #ffe2a8;border-radius:14px;box-shadow:none}
 
 /* a page shown inside another page (e.g. Report settings): no header, bottom bar or banner of its own */
-.ev-framed .topbar,.ev-framed .bottom-nav,.ev-framed .superadmin-banner,.ev-framed #rsBack{display:none!important}
+.ev-framed .topbar,.ev-framed .bottom-nav,.ev-framed .superadmin-banner,.ev-framed #rsBack,.ev-framed #pageLoader{display:none!important}
 .ev-framed body{background:transparent;min-height:0}
 .ev-framed .page{padding:0 0 12px!important}
