@@ -2,7 +2,7 @@
    - Own pages/scripts/styles/images: a full snapshot per deploy (so HTML and JS always match), served from cache first.
    - Firebase SDK + Google Fonts: cached after first use.
    - Database, sign-in and everything else: never touched (always straight to the network). */
-var VERSION = '9be9bf0569';
+var VERSION = '6a3ab4e0d0';
 var CORE = 'ev-core-' + VERSION;
 var RUNTIME = 'ev-runtime-v1';
 var FILES = [
