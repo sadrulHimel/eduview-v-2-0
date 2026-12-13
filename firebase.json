@@ -18,7 +18,19 @@
             "value": "public, max-age=2592000"
           }
         ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
+    ],
+    "predeploy": [
+      "node build-sw.js"
     ]
   },
   "firestore": {

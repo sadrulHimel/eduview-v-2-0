@@ -34,3 +34,9 @@
     img.src = LOGO;
   };
 })();
+/* offline-capable, instant repeat visits: see sw-template.js */
+if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).catch(function(){});
+  });
+}
