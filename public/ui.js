@@ -38,6 +38,25 @@ var EV = (function(){
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
+  /* ---- short-lived list cache: instant page-to-page navigation ----
+     Lists read with ctx.get() are kept in this tab (sessionStorage) for up to 2 minutes and refreshed in the
+     background. Any write made through the app clears everything. Only the first read per page load uses it. */
+  function cacheDump(k, v){ return (v && typeof v === 'object' && typeof v.seconds === 'number' && typeof v.nanoseconds === 'number') ? {__ts: [v.seconds, v.nanoseconds]} : v; }
+  function cacheLoad(k, v){ return (v && typeof v === 'object' && v.__ts) ? new firebase.firestore.Timestamp(v.__ts[0], v.__ts[1]) : v; }
+  function dropCache(){
+    window.__evGen = (window.__evGen || 0) + 1;
+    try { Object.keys(sessionStorage).forEach(function(k){ if (k.indexOf('ev_data_') === 0) sessionStorage.removeItem(k); }); } catch(e){}
+  }
+  function watchWrites(){
+    if (window.__evWatching) return; window.__evWatching = 1;
+    [['DocumentReference', ['set', 'update', 'delete']], ['CollectionReference', ['add']], ['WriteBatch', ['commit']]].forEach(function(p){
+      var C = firebase.firestore[p[0]]; if (!C) return;
+      p[1].forEach(function(m){
+        var o = C.prototype[m]; if (typeof o !== 'function') return;
+        C.prototype[m] = function(){ dropCache(); return o.apply(this, arguments); };
+      });
+    });
+  }
   function initials(n){ return (n || ' ').split(' ').map(function(w){ return w[0] || ''; }).join('').substring(0,2).toUpperCase(); }
   function toast(msg, type){
     var t = $('toast'); t.textContent = msg; t.className = type || ''; t.classList.add('show');
@@ -157,7 +176,7 @@ var EV = (function(){
       act.appendChild(st);
     }
     var out = document.createElement('button'); out.className = 'icon-btn'; out.title = 'Sign out';
-    out.textContent = '\uD83D\uDEAA'; out.onclick = function(){ firebase.auth().signOut().then(function(){ location.href = 'login.html'; }); };
+    out.textContent = '\uD83D\uDEAA'; out.onclick = function(){ dropCache(); firebase.auth().signOut().then(function(){ location.href = 'login.html'; }); };
     act.appendChild(out);
 
     var nav = $('bottomNav'); nav.textContent = '';
@@ -186,6 +205,8 @@ var EV = (function(){
     skeleton();
     var auth = firebase.auth(), db = firebase.firestore(), school = db.collection('schools').doc(SCHOOL_ID);
     var CK = 'ev_shell_' + SCHOOL_ID, cached = null;
+    var firstRead = {};
+    watchWrites();
     try { cached = JSON.parse(localStorage.getItem(CK) || 'null'); } catch(e){}
     function list(snap){ var a = []; snap.forEach(function(d){ var w = d.data(); w.id = d.id; a.push(w); }); return a; }
     function fetchShell(user){
@@ -204,18 +225,49 @@ var EV = (function(){
       var sd = d.school || {};
       applyBrand(sd.brandColor || '#004d65');
       var wings = (d.wings || []).slice().sort(function(a, b){ return (a.name || '').localeCompare(b.name || ''); });
+      function isReload(){ try { var n = performance.getEntriesByType('navigation')[0]; return !!n && n.type === 'reload'; } catch(e){ return false; } }
+      function cacheKey(col){ return 'ev_data_' + SCHOOL_ID + '_' + user.uid + '_' + col; }
+      function readCache(col, maxAge){
+        var c = null; try { c = JSON.parse(sessionStorage.getItem(cacheKey(col)) || 'null', cacheLoad); } catch(e){ c = null; }
+        return (c && c.d && Date.now() - c.t < (maxAge || 120000)) ? c : null;
+      }
+      function fetchStore(col){
+        var gen = window.__evGen || 0;
+        return school.collection(col).get().then(function(snap){
+          var a = list(snap);
+          if ((window.__evGen || 0) === gen){ try { sessionStorage.setItem(cacheKey(col), JSON.stringify({t: Date.now(), d: a}, cacheDump)); } catch(e){} }
+          return a;
+        });
+      }
       ctx = {
         db: db, school: school, user: user, staff: s, roles: s.roles, role: role, schoolDoc: sd, wings: wings,
         myWings: wings.filter(function(w){ return (w.coordinatorUids || []).indexOf(user.uid) > -1; }),
         isSA: role === 'superadmin', isVP: role === 'vp', isCoord: role === 'coordinator', isPrincipal: role === 'principal',
         canManage: role === 'superadmin' || role === 'vp' || role === 'coordinator',
-        get: function(col){ return school.collection(col).get().then(list); }
+        get: function(col){
+          if (!firstRead[col]){
+            firstRead[col] = 1;
+            var c = isReload() ? null : readCache(col);          // pressing refresh always means 'get me fresh data'
+            if (c){
+              if (Date.now() - c.t > 20000) fetchStore(col).catch(function(){});   // refresh in the background unless very fresh
+              return Promise.resolve(c.d);
+            }
+          }
+          return fetchStore(col);
+        },
+        warm: function(){
+          ['classes', 'sections', 'subjects', 'offerings', 'assignments', 'staff'].forEach(function(col){
+            var c = readCache(col, 60000);
+            if (!c) fetchStore(col).catch(function(){});
+          });
+        }
       };
       renderBars(ctx, opts.page, sd, opts.nav);
       acadTabs(role, opts.page);
       adminTabs(role);
       try { opts.ready(ctx); } catch(e){ toast('Error: ' + e.message, 'error'); }
       clearTimeout(window.__ldTimer); $('pageLoader').classList.remove('show'); $('pageLoader').classList.add('hide');
+      if ((ctx.canManage || ctx.isPrincipal) && !(navigator.connection && navigator.connection.saveData)) setTimeout(function(){ ctx.warm(); }, 700);
       return true;
     }
     auth.onAuthStateChanged(function(user){
