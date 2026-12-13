@@ -4,7 +4,10 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "Images/Edu_view_favicon.png",
+      "Images/EduView-Logo.png",
+      "Images/Edu_view_favicon.png alias"
     ],
     "headers": [
       {
