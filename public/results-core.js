@@ -157,13 +157,20 @@ function rsCalcSubject(exam, es, scores, ctx){
     } else if (p.type === 'carry'){
       cr = rsCarryRaw(p, es, ctx); raw = cr === null ? 0 : cr;
     }
+    /* what the report card prints under the converted marks: for several quizzes/tests counted by average or best-of,
+       show the SUM of the counted ones out of (how many) x (full marks each), e.g. 2 quizzes of 20 -> x/40 */
+    var sRaw = raw, sFull = full;
+    if (p.type === 'repeat' && (p.rule === 'avg' || p.rule === 'best')){
+      var nc = p.rule === 'best' ? Math.min(parseInt(p.best, 10) || p.count, p.count) : p.count;
+      sRaw = Math.round(raw * nc * 100) / 100; sFull = nc * (parseFloat(p.full) || 0);
+    }
     var conv = full ? raw / full * w : 0;
     var pm = parseFloat(p.pass);
     var failed = !isNaN(pm) && pm > 0 && raw < pm;
 
     if (absent) out.anyAbsent = true;
     if (failed) out.failedPart = true;
-    out.parts.push({id: p.id, label: p.label, type: p.type, raw: raw, full: full, weight: w,
+    out.parts.push({id: p.id, label: p.label, type: p.type, raw: raw, full: full, shownRaw: sRaw, shownFull: sFull, weight: w,
                     conv: conv, absent: absent, pass: (!isNaN(pm) && pm > 0) ? pm : null, failed: failed});
     out.total += conv;
   });

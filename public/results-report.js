@@ -530,7 +530,7 @@ function buildResultsReport(ctx){
     function pcell(p){
       if (!p) return '<td class="na">\u2013</td>';
       var red = p.failed ? 'color:#c62828;' : '';
-      var raw = p.absent ? 'AB' : t2_(p.raw) + '/' + p.full;
+      var raw = p.absent ? 'AB' : t2_(p.shownRaw) + '/' + p.shownFull;
       return '<td style="' + red + '"><span class="ob" style="' + red + '">' + t2_(p.conv) + '</span><span class="fm">/' + p.weight + '</span>' +
         '<div class="fm" style="' + red + '">' + raw + (p.failed ? ' \u00B7 Fail' : '') + '</div></td>';
     }
@@ -605,6 +605,14 @@ function buildResultsReport(ctx){
     });
   }
 
+  /* The school's own website does not allow other sites to read its images, so the PDF cannot copy the logo from there.
+     A copy hosted with the app is used instead (same site, always allowed). Other logo URLs are tried directly. */
+  var LOGO_LOCAL = {'https://nascd.edu.bd/assets/img/NASCD_Logo.png': 'Images/school-logo.png'};
+  function loadLogo_(){
+    var u = ctx.schoolDoc.logoUrl, local = LOGO_LOCAL[u];
+    return (local ? loadImg_(local, true) : Promise.resolve(null)).then(function(l){ return l || loadImg_(u, true); });
+  }
+
   /* font files live in the "fonts" folder next to the pages. Change the names here if yours differ. */
   var PDF_FONT = {regular: 'fonts/DMSans-Regular.ttf', bold: 'fonts/DMSans-Bold.ttf'};
   function loadFonts_(pdf){
@@ -671,6 +679,12 @@ function buildResultsReport(ctx){
       while (s.length > 1 && pdf.getTextWidth(s + '..') > w) s = s.slice(0, -1);
       return s + '..';
     }
+    function shrink(s, w, size, min, bold){          // keep the whole text: lower the size first, cut only as a last resort
+      pdf.setFont('helvetica', bold ? 'bold' : 'normal'); s = T(s);
+      var z = size; pdf.setFontSize(z);
+      while (z > min && pdf.getTextWidth(s) > w){ z = Math.round((z - 0.25) * 100) / 100; pdf.setFontSize(z); }
+      return {s: pdf.getTextWidth(s) <= w ? s : fit(s, w, z, bold), size: z};
+    }
     function dual(cx, y, a, b, sa, sb, ca, cb){
       pdf.setFont('helvetica', 'bold'); pdf.setFontSize(sa); var wa = pdf.getTextWidth(T(a));
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(sb); var wb = pdf.getTextWidth(T(b));
@@ -708,8 +722,21 @@ function buildResultsReport(ctx){
         var pw2 = 18, ph2 = 21, ar = photo.w / photo.h;
         pdf.addImage(photo.data, photo.type, 11, 34, pw2, ph2);
       } else tx(EV.initials(st.name), 20, 44.5, 14, true, W, 'center');
-      tx(fit(st.name, 42, 10.5, true), 32, 39, 10.5, true, DK);
-      tx('ID ' + st.roll, 32, 46, 7, true, DK);
+      /* student name: one line if it fits (shrunk a little if needed), otherwise wrapped onto up to 3 lines. Never cut short. */
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9);
+      var nmFull = T(st.name), idY = 46;
+      if (pdf.getTextWidth(nmFull) <= 42){
+        var nm = shrink(st.name, 42, 10.5, 9, true);
+        tx(nm.s, 32, 39, nm.size, true, DK);
+      } else {
+        pdf.setFontSize(8.5);
+        var nl = pdf.splitTextToSize(nmFull, 42);
+        if (nl.length > 3){ nl = nl.slice(0, 3); nl[2] = fit(nl[2] + '...', 42, 8.5, true); }
+        var y0 = nl.length === 2 ? 37.5 : 36;
+        nl.forEach(function(line, k){ tx(line, 32, y0 + k * 4, 8.5, true, DK); });
+        idY = y0 + nl.length * 4 + 2.5;
+      }
+      tx('ID ' + st.roll, 32, idY, 7, true, DK);
       var kv = [['CLASS / PROGRAM', st.program], ['GROUP', st.groupName], ['SECTION', st.sectionName], ['SHIFT', RC.SHIFT],
                 ['SESSION', RC.SESSION], ['VERSION', RC.VERSION], ['CATEGORY', st.category], ['HOUSE', st.house]];
       kv.forEach(function(p, i){
@@ -771,7 +798,7 @@ function buildResultsReport(ctx){
       function pcell(x, w, p){
         var mid = x + w / 2;
         if (!p){ tx('-', mid, y + rowH / 2, 7, false, [193, 200, 210], 'center'); return; }
-        var col = p.failed ? RD : DK, rawS = p.absent ? 'AB' : t2_(p.raw) + '/' + p.full;
+        var col = p.failed ? RD : DK, rawS = p.absent ? 'AB' : t2_(p.shownRaw) + '/' + p.shownFull;
         if (two){
           dual(mid, y + rowH * 0.38, t2_(p.conv), '/' + p.weight, 7.5, 5.5, col);
           tx(rawS + (p.failed ? ' - Fail' : ''), mid, y + rowH * 0.78, 5.5, false, p.failed ? RD : GR, 'center');
@@ -842,7 +869,7 @@ function buildResultsReport(ctx){
       setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
     }
 
-    loadFonts_(pdf).then(function(fn){ FN = fn; return loadImg_(ctx.schoolDoc.logoUrl, true); }).then(function(logo){
+    loadFonts_(pdf).then(function(fn){ FN = fn; return loadLogo_(); }).then(function(logo){
     var i = 0;
       function step(){
         if (i >= list.length) return Promise.resolve();
